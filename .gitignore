@@ -1,0 +1,13 @@
+# build output
+build/
+src/*.o
+src/SmartViewer.exe
+installer/SmartViewer.exe
+installer/pdfium.dll
+installer/SmartViewer_*.pdf
+installer/SmartViewer_Setup_*.exe
+dist/
+tests/build/
+# local tools (portable NSIS)
+tools/nsis/
+__pycache__/
