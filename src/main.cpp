@@ -1528,11 +1528,18 @@ static std::wstring RemoteHostOf(const std::wstring& p) {
     if (p.size() < 3 || !sl(p[0]) || !sl(p[1])) return L"";
     size_t i = 2;
     if ((p[2] == L'?' || p[2] == L'.') && p.size() > 3 && sl(p[3])) {
+        if (p.find(L"..") != std::wstring::npos) return L".";  // Windows re-parses these and ".." can move to another server
         if (p.size() > 8 && _wcsnicmp(p.c_str() + 4, L"UNC", 3) == 0 && sl(p[7])) i = 8;
-        else return (p[2] == L'?' && p.size() > 5 && p[5] == L':') ? L"" : L".";
+        else {
+            // local only if it is a literal L"\\\\?\\X:\\..." path: with '/' or ".." Windows re-parses it and can land on a server
+            bool lit = p.compare(0, 4, L"\\\\?\\") == 0 && p.size() > 6 && iswalpha(p[4]) && p[5] == L':' && p[6] == L'\\' &&
+                       p.find(L'/') == std::wstring::npos && p.find(L"..") == std::wstring::npos;
+            return lit ? L"" : L".";
+        }
     }
     size_t e = i;
     while (e < p.size() && !sl(p[e])) ++e;
+    if (e == i) return L".";  // two separators but no host name: not a local path either
     std::wstring h = p.substr(i, e - i);
     for (auto& c : h) c = (wchar_t)towlower(c);
     return h;
@@ -1557,8 +1564,10 @@ static bool LoadSession(const std::wstring& path) {
         std::wstring own = RemoteHostOf(full), hosts;
         for (auto& v : items->a) {
             if (v.t != JVal::Obj) continue;
-            std::wstring h = RemoteHostOf(v.str(L"path"));
-            if (h.empty() || h == own) continue;
+            // both as written and as CreateItem will open it (FullPath)
+            std::wstring raw = v.str(L"path"), h = RemoteHostOf(raw);
+            if (h.empty() || (h != L"." && h == own)) h = RemoteHostOf(FullPath(raw));
+            if (h.empty() || (h != L"." && h == own)) continue;
             std::wstring line = L"\n\\\\" + h;
             if (hosts.find(line + L"\n") == std::wstring::npos) hosts += line + L"\n";
         }
@@ -2015,7 +2024,7 @@ static void OpenPaths(const std::vector<std::wstring>& paths, bool fromDrop, POI
     std::vector<std::wstring> images, sessions;
     ExpandPaths(paths, images, sessions);
     if (!sessions.empty() && images.empty()) {
-        LoadSession(sessions.front());
+        if (!LoadSession(sessions.front())) PostMessageW(g_host, WM_APP_CHECKEXIT, 0, 0);  // nothing opened: do not linger
         return;
     }
     if (images.empty()) { PostMessageW(g_host, WM_APP_CHECKEXIT, 0, 0); return; }

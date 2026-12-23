@@ -5,7 +5,7 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 
 !define APPNAME     "Smart Viewer"
-!define APPVER      "2.1.0"
+!define APPVER      "2.1.1"
 !define EXE         "SmartViewer.exe"
 !define PROGID      "SmartViewer.Image"
 !define SESSID      "SmartViewer.Session"
@@ -20,7 +20,7 @@ OutFile "SmartViewer_Setup_${APPVER}.exe"
 InstallDir "$LOCALAPPDATA\Programs\Smart Viewer"
 InstallDirRegKey HKCU "${APPKEY}" "InstallDir"
 BrandingText "${APPNAME} ${APPVER}"
-VIProductVersion "2.1.0.0"
+VIProductVersion "2.1.1.0"
 VIAddVersionKey /LANG=1042 "ProductName" "${APPNAME}"
 VIAddVersionKey /LANG=1042 "FileDescription" "${APPNAME} 설치 프로그램"
 VIAddVersionKey /LANG=1042 "FileVersion" "${APPVER}"

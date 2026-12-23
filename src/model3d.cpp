@@ -42,18 +42,24 @@ std::string RemoteHostOf(const std::string& p) {
     if (p.size() < 3 || !sl(p[0]) || !sl(p[1])) return "";
     size_t i = 2;
     if ((p[2] == '?' || p[2] == '.') && p.size() > 3 && sl(p[3])) {
+        if (p.find("..") != std::string::npos) return ".";  // Windows re-parses these and ".." can move to another server
         if (p.size() > 8 && Lower(p.substr(4, 3)) == "unc" && sl(p[7])) i = 8;
-        else return (p[2] == '?' && p.size() > 5 && p[5] == ':') ? "" : ".";
+        else {
+            // local only if it is a literal "\\\\?\\X:\\..." path: with '/' or ".." Windows re-parses it and can land on a server
+            bool lit = p.compare(0, 4, "\\\\?\\") == 0 && p.size() > 6 && isalpha((unsigned char)p[4]) && p[5] == ':' && p[6] == '\\' &&
+                       p.find('/') == std::string::npos && p.find("..") == std::string::npos;
+            return lit ? "" : ".";
+        }
     }
     size_t e = i;
     while (e < p.size() && !sl(p[e])) ++e;
-    return Lower(p.substr(i, e - i));
+    return e > i ? Lower(p.substr(i, e - i)) : ".";  // two separators but no host name: not a local path either
 }
 // A path found inside a model may only be opened if it is local or on the server the model itself came from:
 // opening "\\\\other-host\\x" would send the user's Windows login to that host.
 bool RefAllowed(const std::string& ref, const std::string& owner) {
     std::string h = RemoteHostOf(ref);
-    return h.empty() || h == RemoteHostOf(owner);
+    return h.empty() || (h != "." && h == RemoteHostOf(owner));
 }
 
 struct V3 { float x, y, z; };
@@ -213,6 +219,19 @@ cgltf_result ReadCb(const cgltf_memory_options*, const cgltf_file_options*, cons
 }
 void ReleaseCb(const cgltf_memory_options*, const cgltf_file_options*, void* data, cgltf_size) { free(data); }
 
+// Overflow-safe bounds: the view lies inside its buffer and the accessor inside its view.
+// (cgltf_validate adds offset + stride * count itself, which a huge count can wrap around.)
+bool ViewOk(const cgltf_buffer_view* v) {
+    return v && v->buffer && v->buffer->data && v->offset <= v->buffer->size && v->size <= v->buffer->size - v->offset;
+}
+bool AccOk(const cgltf_accessor* a) {
+    if (!a || a->is_sparse || !ViewOk(a->buffer_view)) return false;
+    const cgltf_buffer_view* v = a->buffer_view;
+    size_t es = cgltf_calc_size(a->type, a->component_type), stride = a->stride ? a->stride : es;
+    if (!es || a->offset > v->size || es > v->size - a->offset) return false;
+    return a->count == 0 || a->count - 1 <= (v->size - a->offset - es) / stride;
+}
+
 int GltfTexture(Model& M, std::map<const cgltf_image*, int>& cache, const cgltf_texture* t, const std::string& dir,
                 const cgltf_options& opts, const ImageDecoder& dec) {
     if (!t || !t->image) return -1;
@@ -222,7 +241,7 @@ int GltfTexture(Model& M, std::map<const cgltf_image*, int>& cache, const cgltf_
     Tex tex;
     bool ok = false;
     if (img->buffer_view) {
-        const uint8_t* d = cgltf_buffer_view_data(img->buffer_view);
+        const uint8_t* d = ViewOk(img->buffer_view) ? cgltf_buffer_view_data(img->buffer_view) : nullptr;
         if (d) ok = dec(d, img->buffer_view->size, "", tex);
     } else if (img->uri) {
         std::string uri = img->uri;
@@ -312,7 +331,9 @@ bool LoadGltf(const std::string& path, Model& M, std::string& err, const FileRea
                 else if (at0.type == cgltf_attribute_type_normal) an = at0.data;
                 else if (at0.type == cgltf_attribute_type_texcoord && at0.index == 0) at = at0.data;
             }
-            if (!ap || !ap->count) continue;
+            if (!AccOk(ap) || !ap->count || (pr.indices && !AccOk(pr.indices))) continue;
+            if (!AccOk(an)) an = nullptr;
+            if (!AccOk(at)) at = nullptr;
             size_t count = pr.indices ? pr.indices->count : ap->count;
             int mid = material(pr.material);
             for (size_t k = 0; k + 2 < count; k += 3) {

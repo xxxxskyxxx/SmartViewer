@@ -74,6 +74,38 @@ static void TestHostile(const std::string& dir) {
     WriteFile(b, bin, 44);
     { Model M; bool ok = Load(g, M, err, ReadFile, noTex); printf("glTF, index out of range: ok=%d\n", ok); CHECK(!ok); }
 
+    {   // an accessor count so large that offset + stride * count wraps around
+        std::string big = gltf;
+        size_t at = big.find("\"count\":3,\"type\":\"VEC3\"");
+        big.replace(at, 9, "\"count\":1537228672809129302");
+        std::string g2 = dir + "/sv_test_big.gltf";
+        WriteFile(g2, big.data(), big.size());
+        Model M; bool ok = Load(g2, M, err, ReadFile, noTex);
+        printf("glTF, huge accessor count: ok=%d\n", ok); CHECK(!ok);
+    }
+    {   // FBX whose texture file name points at another server
+        const char* fbx =
+            "; FBX 7.4.0 project file\nFBXHeaderExtension:  {\n\tFBXHeaderVersion: 1003\n\tFBXVersion: 7400\n}\n"
+            "Objects:  {\n\tGeometry: 100, \"Geometry::g\", \"Mesh\" {\n\t\tVertices: *9 {\n\t\t\ta: 0,0,0,1,0,0,0,1,0\n\t\t}\n"
+            "\t\tPolygonVertexIndex: *3 {\n\t\t\ta: 0,1,-3\n\t\t}\n"
+            "\t\tLayerElementMaterial: 0 {\n\t\t\tMappingInformationType: \"AllSame\"\n\t\t\tReferenceInformationType: \"IndexToDirect\"\n"
+            "\t\t\tMaterials: *1 {\n\t\t\t\ta: 0\n\t\t\t}\n\t\t}\n\t}\n"
+            "\tModel: 200, \"Model::m\", \"Mesh\" {\n\t}\n"
+            "\tMaterial: 300, \"Material::mat\", \"\" {\n\t\tShadingModel: \"phong\"\n\t}\n"
+            "\tTexture: 400, \"Texture::t\", \"\" {\n\t\tFileName: \"\\\\sv-test-host.invalid\\share\\tex.png\"\n"
+            "\t\tRelativeFilename: \"tex.png\"\n\t}\n}\n"
+            "Connections:  {\n\tC: \"OO\",200,0\n\tC: \"OO\",100,200\n\tC: \"OO\",300,200\n\tC: \"OP\",400,300, \"DiffuseColor\"\n}\n";
+        WriteFile(dir + "/sv_test_unc.fbx", fbx, strlen(fbx));
+        std::vector<std::string> asked;
+        Model M;
+        bool ok = Load(dir + "/sv_test_unc.fbx", M, err, ReadFile,
+                       [&](const void*, size_t, const std::string& p, Tex&) { asked.push_back(p); return false; });
+        int remote = 0;
+        for (auto& p : asked) if (p.size() > 1 && (p[0] == '\\' || p[0] == '/') && (p[1] == '\\' || p[1] == '/')) ++remote;
+        printf("FBX with a texture on another server: ok=%d texture paths tried=%zu remote=%d\n", ok, asked.size(), remote);
+        CHECK(ok && !asked.empty() && remote == 0);
+    }
+
     const char* obj = "mtllib sv_test_unc.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nusemtl m\nf 1/1 2/1 3/1\n";
     const char* mtl = "newmtl m\nKd 1 1 1\nmap_Kd \\\\sv-test-host.invalid\\share\\tex.png\n";
     WriteFile(dir + "/sv_test_unc.obj", obj, strlen(obj));

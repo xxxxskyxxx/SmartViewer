@@ -1,6 +1,6 @@
 # Smart Viewer — 개발 인계 문서
 
-현재 버전 **2.1.0** (2026-12-13) · 만든이 하늘이고싶다 (joycg@naver.com)
+현재 버전 **2.1.1** (2026-12-23) · 만든이 하늘이고싶다 (joycg@naver.com)
 
 Windows용 테두리 없는 이미지 뷰어입니다. 이미지 밖은 투명하고, 여러 장을 바탕 화면 위에 띄워 정렬하고, 동영상·AI/PDF·3D 파일까지 같은 방식으로 봅니다. 사용자 기능 설명은 `README.md`와 `docs/SmartViewer_사용설명서.pdf`에 있습니다. 이 문서는 **코드를 이어서 고칠 사람**을 위한 것입니다.
 
@@ -111,13 +111,13 @@ tests/run_tests.sh        # 리눅스/맥/WSL (g++)
 ```
 - `test_thumbnails` — `tests/data/testvray.max`(3ds Max 2027, V-Ray 장면, 사용자가 준 실제 파일)에서 458×512 썸네일과 버전 29(=2027)를 읽는지, 합성 .blend(구형·5.0 헤더)를 읽는지.
 - `test_subtitles` — SRT/VTT/SMI(한국어 클래스 선택)/ASS 파싱과 시간 조회.
-- `test_model` — 합성 STL을 읽고, 화면을 나눠 그린 결과가 한 번에 그린 결과와 같은지(확대 시 동작), 긴 출력의 띠 분할 렌더링.
+- `test_model` — 조작한 glTF(짧은 버퍼 · 범위 밖 인덱스 · 지나치게 큰 개수)를 거부하는지, FBX/OBJ의 텍스처가 다른 서버를 가리킬 때 그 경로를 열지 않는지(2.1.1). 합성 STL을 읽고, 화면을 나눠 그린 결과가 한 번에 그린 결과와 같은지(확대 시 동작), 긴 출력의 띠 분할 렌더링.
 - `render_model` — 아무 FBX/OBJ/GLB/STL을 PPM으로 그려 눈으로 확인하는 도구 (libpng 있으면 텍스처까지).
 - `tests/legacy/*.cpp` — 초기에 main.cpp의 수식을 **복사해서** 검증했던 일회성 하네스입니다(배치·회전 16가지·뷰포트·묶음 확대·전체 화면 맞춤·페이지 넘김 배율 유지·읽는 순서). 지금 코드와 어긋났을 수 있으니 참고용입니다. 앞으로는 이런 수식을 main.cpp에서 플랫폼 무관 헤더로 분리해 테스트하는 게 좋습니다.
 
 ## 5. 릴리스 절차
 
-1. 버전 올리기 — 네 곳: `src/common.h`(`APP_VERSION`), `src/res.rc`(`FILEVERSION`·`PRODUCTVERSION`의 `2,1,0,0`과 문자열 `"2.1.0"` 두 곳), `installer/SmartViewer.nsi`(`APPVER`), `README.md`.
+1. 버전 올리기 — 네 곳: `src/common.h`(`APP_VERSION`), `src/res.rc`(`FILEVERSION`·`PRODUCTVERSION`의 `2,1,1,0`과 문자열 `"2.1.1"` 두 곳), `installer/SmartViewer.nsi`(`APPVER`), `README.md`.
 2. 새 문자열이 있으면 `tools/i18n/en.py`에 영어 추가.
 3. 사용설명서 수정 → PDF 교체 (설치 1단계의 설치 파일 이름도 새 버전으로).
 4. `scripts\build_release.ps1`(Windows) 또는 `./scripts/build_release.sh`(리눅스) → `dist/SmartViewer_<버전>.zip`

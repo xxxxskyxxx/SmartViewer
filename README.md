@@ -1,11 +1,11 @@
-# Smart Viewer 2.1.0
+# Smart Viewer 2.1.1
 
 프레임 없는 투명 이미지 · 동영상 · AI/PDF 뷰어 (Windows 10 / 11, x64)
 
 자세한 사용법은 함께 들어 있는 **SmartViewer_사용설명서.pdf**(설치 후 시작 메뉴 → Smart Viewer 사용설명서)를 보세요.
 
 ## 설치
-`SmartViewer_Setup_2.1.0.exe` 실행 → 이미지 형식 목록 확인 → **기본 뷰어로 쓸지 선택** → 설치.
+`SmartViewer_Setup_2.1.1.exe` 실행 → 이미지 형식 목록 확인 → **기본 뷰어로 쓸지 선택** → 설치.
 관리자 권한 없이 현재 사용자에게 설치됩니다 (`%LOCALAPPDATA%\Programs\Smart Viewer`).
 
 > 서명되지 않은 프로그램이라 SmartScreen 경고가 뜨면 **추가 정보 → 실행**을 누르세요.

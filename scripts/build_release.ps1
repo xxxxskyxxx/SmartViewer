@@ -24,6 +24,7 @@ Push-Location "$root\installer"
 try { & $mk /V2 /INPUTCHARSET UTF8 SmartViewer.nsi; if ($LASTEXITCODE) { throw 'makensis failed' } } finally { Pop-Location }
 
 $dist = "$root\dist\SmartViewer"
+if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }  # no installers of earlier versions in the zip
 New-Item -ItemType Directory -Force $dist | Out-Null
 Copy-Item "$root\installer\SmartViewer_Setup_$ver.exe", $manual.FullName $dist -Force
 $zip = "$root\dist\SmartViewer_$ver.zip"

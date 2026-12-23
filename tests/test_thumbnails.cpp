@@ -70,6 +70,21 @@ int main(int argc, char** argv) {
         CHECK(ver == (legacy ? "4.2" : "5.0"));
         if (r == 1) { CHECK(p.px[0] == 0xFF0000FFu); CHECK(p.px.back() == 0xFFFF0000u); }  // top row blue, bottom row red (BGRA)
     }
+    {   // hostile SummaryInformation streams: offsets chosen so that 32-bit sums wrap around
+        auto put = [](std::vector<uint8_t>& s, size_t o, uint32_t v) { for (int i = 0; i < 4; ++i) s[o + i] = (uint8_t)(v >> (8 * i)); };
+        uint32_t cf = 0; const uint8_t* d = nullptr; size_t len = 0;
+        std::vector<uint8_t> s(64, 0);
+        s[0] = 0xFE; s[1] = 0xFF;
+        put(s, 24, 1);
+        put(s, 44, 0xFFFFFFFCu);  // section offset: +8 wraps to 4
+        CHECK(!t3d::SummaryThumbnail(s, cf, d, len));
+        put(s, 44, 48);           // section at 48
+        put(s, 52, 0xFFFFFFFFu);  // 4 billion properties in a 64-byte stream
+        put(s, 56, 0x11);         // PIDSI_THUMBNAIL ...
+        put(s, 60, 0xFFFFFFF0u);  // ... at an offset far outside
+        CHECK(!t3d::SummaryThumbnail(s, cf, d, len));
+        printf("hostile .max summary streams rejected\n");
+    }
     printf(fails ? "\n%d FAILED\n" : "\nall thumbnail tests passed\n", fails);
     return fails ? 1 : 0;
 }

@@ -28,7 +28,7 @@
 #include <cstring>
 
 #define APP_NAME     L"Smart Viewer"
-#define APP_VERSION  L"2.1.0"
+#define APP_VERSION  L"2.1.1"
 
 // ---------------- lang.cpp ----------------
 extern int g_lang;                     // 0 = Korean, 1 = English
