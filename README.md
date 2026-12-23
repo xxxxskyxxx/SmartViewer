@@ -1,8 +1,12 @@
 # Smart Viewer 2.1.1
 
-프레임 없는 투명 이미지 · 동영상 · AI/PDF 뷰어 (Windows 10 / 11, x64)
+**한국어** · [English](README_en.md)
 
-자세한 사용법은 함께 들어 있는 **SmartViewer_사용설명서.pdf**(설치 후 시작 메뉴 → Smart Viewer 사용설명서)를 보세요.
+프레임 없는 투명 이미지 · 동영상 · AI/PDF · 3D 뷰어 (Windows 10 / 11, x64)
+
+- **도움말**: [docs/HELP.md](docs/HELP.md) — 설치부터 단축키, 자주 묻는 질문까지
+- **내려받기**: [Releases](https://github.com/xxxxskyxxx/SmartViewer/releases)에서 `SmartViewer_<버전>.zip`(설치 파일 + 사용설명서 PDF)
+- **이번 버전에서 바뀐 것**: [docs/RELEASE_NOTES_v2.1.1.md](docs/RELEASE_NOTES_v2.1.1.md) · 전체 기록은 [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
 ## 설치
 `SmartViewer_Setup_2.1.1.exe` 실행 → 이미지 형식 목록 확인 → **기본 뷰어로 쓸지 선택** → 설치.
@@ -39,6 +43,7 @@
 | 자막 | 동영상과 같은 폴더의 같은 이름 자막(.smi·.srt·.vtt·.ass, movie.ko.srt 등 한국어 우선)을 자동으로 불러옴. 메뉴 → 자막: 보기/끄기(S 키), 불러오기, 싱크 ±0.5초. 자막 파일을 영상 위에 끌어다 놓아도 됨. UTF-8·UTF-16·CP949 자동 인식 |
 | 투명도 | Alt+휠, 메뉴 100/90/75/50/30% |
 | 세션 | Ctrl+S 저장 / Ctrl+L 불러오기 / 최근 세션 / 종료 시 마지막 세션 자동 저장. `.svs` 더블클릭으로 바로 복원 |
+| 받은 파일 보호 (2.1.1) | 3D 모델 안의 텍스처 경로나 세션 안의 파일이 **다른 서버**(`\\서버\...`)를 가리키면 열지 않거나 먼저 묻습니다. 규격에 어긋난 glTF는 열지 않습니다 |
 | 이름 바꾸기 | F2 / 메뉴 — 한 장이면 입력한 이름 그대로, 여러 장이면 `이름001`, `이름002`… (화면 순서, 확장자 유지, 미리보기, 이름 충돌 시 중단·되돌리기) |
 | 언어 | 오른쪽 버튼·트레이 메뉴 맨 위에서 한국어 / English 선택 (저장됨) |
 | 기타 | Ctrl+C 복사(투명 PNG 포함), 파일 위치 열기, Esc 닫기, F1 도움말 |
@@ -56,11 +61,15 @@ HEIC는 Microsoft Store의 *HEIF 이미지 확장*, AVIF는 *AV1 Video Extension
 
 개발을 이어서 하려면 **`docs/HANDOFF.md`**(구조·빌드·테스트·릴리스·주의사항)와 `docs/CHANGELOG.md`(버전별 변경·요청 기록)를 보세요.
 
-```sh
-sudo apt install g++-mingw-w64-x86-64-posix mingw-w64-tools nsis python3 zip
-./scripts/build_release.sh     # → dist/SmartViewer_<버전>.zip (설치 파일 + 사용설명서)
-tests/run_tests.sh             # 썸네일·자막·3D 테스트 (리눅스/맥)
+Windows에서 Visual Studio(C++ 데스크톱 개발)와 Python 3로 빌드합니다. 설치 파일을 만들려면 NSIS 3이 더 필요합니다(`makensis`가 PATH에 있거나 `tools\nsis\`에 무설치본).
+
+```bat
+scripts\build_msvc.bat                                               :: → build\msvc\SmartViewer.exe
+scripts\test_msvc.bat                                                :: 썸네일 · 자막 · 3D 테스트
+powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1   :: → dist\SmartViewer_<버전>.zip
 ```
+
+2.1.0까지 쓰던 리눅스 MinGW 크로스 빌드(`scripts/build_release.sh`, `tests/run_tests.sh`)도 남아 있지만, 2.1.1부터는 돌려 보지 않았습니다.
 
 ### 구조
 - `src/main.cpp` — 창·메뉴·자동 정렬(최적 행 분할 justified layout)·세션·단일 인스턴스(IPC 묶음 열기)·트레이

@@ -123,6 +123,7 @@ tests/run_tests.sh        # 리눅스/맥/WSL (g++)
 4. `scripts\build_release.ps1`(Windows) 또는 `./scripts/build_release.sh`(리눅스) → `dist/SmartViewer_<버전>.zip`
 5. 배포물은 **설치 파일 + 사용설명서 PDF 두 개만** (2.1.0부터, 사용자 요청).
 6. `docs/CHANGELOG.md`에 기록.
+7. 사용자 문서 갱신 — `README.md` · `README_en.md`(한국어 · 영어), `docs/HELP.md` · `docs/HELP_en.md`(도움말, 사용설명서 PDF와 같은 내용), `docs/RELEASE_NOTES_v<버전>.md`(설치 파일을 다시 만들면 SHA-256도 고침).
 
 ## 6. Windows에서 먼저 확인할 것
 
