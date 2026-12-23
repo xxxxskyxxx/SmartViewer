@@ -221,15 +221,35 @@ void ReleaseCb(const cgltf_memory_options*, const cgltf_file_options*, void* dat
 
 // Overflow-safe bounds: the view lies inside its buffer and the accessor inside its view.
 // (cgltf_validate adds offset + stride * count itself, which a huge count can wrap around.)
-bool ViewOk(const cgltf_buffer_view* v) {
-    return v && v->buffer && v->buffer->data && v->offset <= v->buffer->size && v->size <= v->buffer->size - v->offset;
+bool ViewFits(const cgltf_buffer_view* v) {
+    return v && v->buffer && v->offset <= v->buffer->size && v->size <= v->buffer->size - v->offset;
 }
-bool AccOk(const cgltf_accessor* a) {
-    if (!a || a->is_sparse || !ViewOk(a->buffer_view)) return false;
-    const cgltf_buffer_view* v = a->buffer_view;
-    size_t es = cgltf_calc_size(a->type, a->component_type), stride = a->stride ? a->stride : es;
-    if (!es || a->offset > v->size || es > v->size - a->offset) return false;
-    return a->count == 0 || a->count - 1 <= (v->size - a->offset - es) / stride;
+bool ViewOk(const cgltf_buffer_view* v) { return ViewFits(v) && v->buffer->data; }
+// count elements of size es, stride apart, starting at off, fit in the view
+bool SpanFits(const cgltf_buffer_view* v, size_t off, size_t es, size_t stride, size_t count) {
+    if (!ViewFits(v) || !es || !stride || off > v->size || es > v->size - off) return false;
+    return count == 0 || count - 1 <= (v->size - off - es) / stride;
+}
+bool AccFits(const cgltf_accessor* a) {
+    size_t es = cgltf_calc_size(a->type, a->component_type);
+    if (a->buffer_view && !SpanFits(a->buffer_view, a->offset, es, a->stride ? a->stride : es, a->count)) return false;
+    if (a->is_sparse) {
+        const cgltf_accessor_sparse& sp = a->sparse;
+        size_t is = cgltf_calc_size(cgltf_type_scalar, sp.indices_component_type);
+        if (sp.count > a->count || !SpanFits(sp.indices_buffer_view, sp.indices_byte_offset, is, is, sp.count) ||
+            !SpanFits(sp.values_buffer_view, sp.values_byte_offset, es, es, sp.count))
+            return false;
+    }
+    return true;
+}
+bool AccOk(const cgltf_accessor* a) { return a && !a->is_sparse && ViewOk(a->buffer_view) && AccFits(a); }
+// Must pass before cgltf_validate runs: validate walks index data by "count" after a size sum that can wrap around.
+bool GltfBoundsOk(const cgltf_data* d) {
+    for (size_t i = 0; i < d->buffer_views_count; ++i)
+        if (d->buffer_views[i].buffer && !ViewFits(&d->buffer_views[i])) return false;
+    for (size_t i = 0; i < d->accessors_count; ++i)
+        if (!AccFits(&d->accessors[i])) return false;
+    return true;
 }
 
 int GltfTexture(Model& M, std::map<const cgltf_image*, int>& cache, const cgltf_texture* t, const std::string& dir,
@@ -280,7 +300,7 @@ bool LoadGltf(const std::string& path, Model& M, std::string& err, const FileRea
     cgltf_data* d = nullptr;
     if (cgltf_parse_file(&o, path.c_str(), &d) != cgltf_result_success) { tl_reader = nullptr; tl_owner = nullptr; err = "parse"; return false; }
     // cgltf_validate: every accessor fits its buffer view, every view fits its buffer, every index is in range
-    if (cgltf_load_buffers(&o, d, path.c_str()) != cgltf_result_success || cgltf_validate(d) != cgltf_result_success) {
+    if (cgltf_load_buffers(&o, d, path.c_str()) != cgltf_result_success || !GltfBoundsOk(d) || cgltf_validate(d) != cgltf_result_success) {
         cgltf_free(d); tl_reader = nullptr; tl_owner = nullptr; err = "buffers"; return false;
     }
     const std::string dir = DirOf(path);

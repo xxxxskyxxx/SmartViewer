@@ -83,6 +83,15 @@ static void TestHostile(const std::string& dir) {
         Model M; bool ok = Load(g2, M, err, ReadFile, noTex);
         printf("glTF, huge accessor count: ok=%d\n", ok); CHECK(!ok);
     }
+    {   // an index accessor (32-bit) with 2^62 entries: 4 * count wraps to 0
+        std::string big = gltf;
+        size_t at = big.find("\"componentType\":5123,\"count\":3");
+        big.replace(at, 30, "\"componentType\":5125,\"count\":4611686018427387904");
+        std::string g3 = dir + "/sv_test_bigidx.gltf";
+        WriteFile(g3, big.data(), big.size());
+        Model M; bool ok = Load(g3, M, err, ReadFile, noTex);
+        printf("glTF, huge index count: ok=%d\n", ok); CHECK(!ok);
+    }
     {   // FBX whose texture file name points at another server
         const char* fbx =
             "; FBX 7.4.0 project file\nFBXHeaderExtension:  {\n\tFBXHeaderVersion: 1003\n\tFBXVersion: 7400\n}\n"
