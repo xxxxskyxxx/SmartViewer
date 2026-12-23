@@ -201,17 +201,21 @@ inline bool SummaryThumbnail(const std::vector<uint8_t>& s, uint32_t& cf, const 
     if (s.size() < 48 || U16(s.data()) != 0xFFFE) return false;
     uint32_t nSets = U32(&s[24]);
     if (nSets < 1) return false;
-    uint32_t sec = U32(&s[44]);
-    if (sec + 8 > s.size()) return false;
-    uint32_t nProps = U32(&s[sec + 4]);
-    for (uint32_t i = 0; i < nProps && sec + 8 + i * 8 + 8 <= s.size(); ++i) {
+    // every bound is checked by subtraction: the offsets come from the file and must not wrap around
+    const size_t n = s.size();
+    size_t sec = U32(&s[44]);
+    if (sec > n || n - sec < 8) return false;
+    size_t nProps = U32(&s[sec + 4]);
+    if (nProps > (n - sec - 8) / 8) nProps = (n - sec - 8) / 8;
+    for (size_t i = 0; i < nProps; ++i) {
         uint32_t pid = U32(&s[sec + 8 + i * 8]), off = U32(&s[sec + 12 + i * 8]);
         if (pid != 0x11) continue;
-        size_t o = (size_t)sec + off;
-        if (o + 16 > s.size() || (U32(&s[o]) & 0xFFFF) != 0x47 /*VT_CF*/) return false;
+        if (off > n - sec) return false;
+        size_t o = sec + off;
+        if (n - o < 16 || (U32(&s[o]) & 0xFFFF) != 0x47 /*VT_CF*/) return false;
         uint32_t size = U32(&s[o + 4]);
         int32_t tag = I32(&s[o + 8]);
-        if (size < 8 || o + 8 + size > s.size() || tag != -1) return false;  // -1: Windows clipboard format
+        if (size < 8 || size > n - o - 8 || tag != -1) return false;  // -1: Windows clipboard format
         cf = U32(&s[o + 12]);
         data = &s[o + 16];
         len = size - 8;

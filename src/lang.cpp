@@ -281,6 +281,7 @@ void InitLang() {
         {L"세션 폴더 열기", L"Open sessions folder"},
         {L"세션_%04d%02d%02d_%02d%02d.svs", L"Session_%04d%02d%02d_%02d%02d.svs"},
         {L"세션에 이미지가 없습니다.", L"The session has no images."},
+        {L"이 세션은 다음 네트워크 위치의 파일을 엽니다. 믿을 수 있는 세션일 때만 계속하세요.\n", L"This session opens files from the network locations below. Continue only if you trust it.\n"},
         {L"세션을 저장하지 못했습니다.", L"Could not save the session."},
         {L"세션의 이미지 파일을 찾을 수 없습니다.", L"The session's files could not be found."},
         {L"소리 끄기\tM", L"Mute\tM"},

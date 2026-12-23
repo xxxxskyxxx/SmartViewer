@@ -1521,6 +1521,23 @@ static std::wstring DefaultSessionName() {
     return b;
 }
 
+// Server a path would contact: L"\\\\host\\share" and L"\\\\?\\UNC\\host" -> host, device paths -> L".", local paths -> L"".
+static std::wstring RemoteHostOf(const std::wstring& p) {
+    auto sl = [](wchar_t c) { return c == L'\\' || c == L'/'; };
+    if (p.size() >= 4 && sl(p[0]) && p[1] == L'?' && p[2] == L'?' && sl(p[3])) return L".";  // NT prefix "\\??\\": never legitimate here
+    if (p.size() < 3 || !sl(p[0]) || !sl(p[1])) return L"";
+    size_t i = 2;
+    if ((p[2] == L'?' || p[2] == L'.') && p.size() > 3 && sl(p[3])) {
+        if (p.size() > 8 && _wcsnicmp(p.c_str() + 4, L"UNC", 3) == 0 && sl(p[7])) i = 8;
+        else return (p[2] == L'?' && p.size() > 5 && p[5] == L':') ? L"" : L".";
+    }
+    size_t e = i;
+    while (e < p.size() && !sl(p[e])) ++e;
+    std::wstring h = p.substr(i, e - i);
+    for (auto& c : h) c = (wchar_t)towlower(c);
+    return h;
+}
+
 static bool LoadSession(const std::wstring& path) {
     std::wstring text;
     JVal root;
@@ -1532,6 +1549,23 @@ static bool LoadSession(const std::wstring& path) {
     if (!items || items->t != JVal::Arr || items->a.empty()) {
         Notify(APP_NAME, T(L"세션에 이미지가 없습니다."), NIIF_WARNING);
         return false;
+    }
+    // A session from outside our own data folder must not make us contact other servers silently:
+    // opening \\\\host\\... sends the Windows login to that host.
+    std::wstring full = FullPath(path), dataDir = FullPath(g_dataDir) + L"\\";
+    if (_wcsnicmp(full.c_str(), dataDir.c_str(), dataDir.size()) != 0) {
+        std::wstring own = RemoteHostOf(full), hosts;
+        for (auto& v : items->a) {
+            if (v.t != JVal::Obj) continue;
+            std::wstring h = RemoteHostOf(v.str(L"path"));
+            if (h.empty() || h == own) continue;
+            std::wstring line = L"\n\\\\" + h;
+            if (hosts.find(line + L"\n") == std::wstring::npos) hosts += line + L"\n";
+        }
+        if (!hosts.empty() &&
+            MessageBoxW(nullptr, (std::wstring(T(L"이 세션은 다음 네트워크 위치의 파일을 엽니다. 믿을 수 있는 세션일 때만 계속하세요.\n")) + hosts).c_str(),
+                        APP_NAME, MB_ICONWARNING | MB_OKCANCEL | MB_DEFBUTTON2 | MB_TOPMOST) != IDOK)
+            return false;
     }
     HCURSOR oc = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
     if (!g_items.empty()) { SaveLastSession(); CloseAllNoSave(); }

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include "../src/model3d.h"
 using namespace m3d;
 static int fails = 0;
@@ -41,6 +42,52 @@ static void WriteSphereStl(const char* path, int N) {
     fclose(f);
 }
 
+static void WriteFile(const std::string& p, const void* d, size_t n) {
+    FILE* f = fopen(p.c_str(), "wb");
+    fwrite(d, 1, n, f);
+    fclose(f);
+}
+// Hostile files: a glTF whose buffer is shorter than declared, one whose index points past the vertices,
+// and an OBJ whose texture is on another server (opening it would send the Windows login there).
+static void TestHostile(const std::string& dir) {
+    auto noTex = [](const void*, size_t, const std::string&, Tex&) { return false; };
+    float pos[9] = {0, 0, 0, 1, 0, 0, 0, 1, 0};
+    uint16_t idx[4] = {0, 1, 2, 0};
+    uint8_t bin[44];
+    memcpy(bin, pos, 36);
+    memcpy(bin + 36, idx, 8);
+    const char* gltf =
+        "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"uri\":\"sv_test_tri.bin\",\"byteLength\":44}],"
+        "\"bufferViews\":[{\"buffer\":0,\"byteLength\":36},{\"buffer\":0,\"byteOffset\":36,\"byteLength\":6}],"
+        "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"},"
+        "{\"bufferView\":1,\"componentType\":5123,\"count\":3,\"type\":\"SCALAR\"}],"
+        "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0},\"indices\":1}]}],"
+        "\"nodes\":[{\"mesh\":0}],\"scenes\":[{\"nodes\":[0]}],\"scene\":0}";
+    std::string g = dir + "/sv_test_tri.gltf", b = dir + "/sv_test_tri.bin", err;
+    WriteFile(g, gltf, strlen(gltf));
+    WriteFile(b, bin, 44);
+    { Model M; bool ok = Load(g, M, err, ReadFile, noTex); printf("glTF: ok=%d tris=%zu\n", ok, M.tris()); CHECK(ok && M.tris() == 1); }
+    WriteFile(b, bin, 20);  // shorter than the declared 44 bytes
+    { Model M; bool ok = Load(g, M, err, ReadFile, noTex); printf("glTF, short buffer: ok=%d\n", ok); CHECK(!ok); }
+    idx[2] = 7;  // only 3 vertices exist
+    memcpy(bin + 36, idx, 8);
+    WriteFile(b, bin, 44);
+    { Model M; bool ok = Load(g, M, err, ReadFile, noTex); printf("glTF, index out of range: ok=%d\n", ok); CHECK(!ok); }
+
+    const char* obj = "mtllib sv_test_unc.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nusemtl m\nf 1/1 2/1 3/1\n";
+    const char* mtl = "newmtl m\nKd 1 1 1\nmap_Kd \\\\sv-test-host.invalid\\share\\tex.png\n";
+    WriteFile(dir + "/sv_test_unc.obj", obj, strlen(obj));
+    WriteFile(dir + "/sv_test_unc.mtl", mtl, strlen(mtl));
+    std::vector<std::string> asked;
+    Model M;
+    bool ok = Load(dir + "/sv_test_unc.obj", M, err, ReadFile,
+                   [&](const void*, size_t, const std::string& p, Tex&) { asked.push_back(p); return false; });
+    int remote = 0;
+    for (auto& p : asked) if (p.size() > 1 && (p[0] == '\\' || p[0] == '/') && (p[1] == '\\' || p[1] == '/')) ++remote;
+    printf("OBJ with a texture on another server: ok=%d texture paths tried=%zu remote=%d\n", ok, asked.size(), remote);
+    CHECK(ok && !asked.empty() && remote == 0);
+}
+
 int main() {
     const char* tmp = getenv("TEMP");  // Windows; Linux/macOS use /tmp
     std::string pathS = std::string(tmp ? tmp : "/tmp") + "/sv_test_sphere.stl";
@@ -71,6 +118,7 @@ int main() {
     std::vector<uint32_t> tall;
     Render(M, v, 1280, 960, 0, 0, 1, 1, 300, 15000, true, false, tall);  // forces strip rendering
     CHECK(tall.size() == 300u * 15000);
+    TestHostile(tmp ? tmp : "/tmp");
     printf(fails ? "\n%d FAILED\n" : "all model tests passed\n", fails);
     return fails ? 1 : 0;
 }

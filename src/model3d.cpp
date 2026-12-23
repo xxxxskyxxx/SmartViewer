@@ -35,6 +35,27 @@ std::string BaseOf(const std::string& p) {
     return s == std::string::npos ? p : p.substr(s + 1);
 }
 
+// Server a path would contact: "\\\\host\\share" and "\\\\?\\UNC\\host" -> "host", device paths -> ".", local paths -> "".
+std::string RemoteHostOf(const std::string& p) {
+    auto sl = [](char c) { return c == '\\' || c == '/'; };
+    if (p.size() >= 4 && sl(p[0]) && p[1] == '?' && p[2] == '?' && sl(p[3])) return ".";  // NT prefix "\\??\\": never legitimate here
+    if (p.size() < 3 || !sl(p[0]) || !sl(p[1])) return "";
+    size_t i = 2;
+    if ((p[2] == '?' || p[2] == '.') && p.size() > 3 && sl(p[3])) {
+        if (p.size() > 8 && Lower(p.substr(4, 3)) == "unc" && sl(p[7])) i = 8;
+        else return (p[2] == '?' && p.size() > 5 && p[5] == ':') ? "" : ".";
+    }
+    size_t e = i;
+    while (e < p.size() && !sl(p[e])) ++e;
+    return Lower(p.substr(i, e - i));
+}
+// A path found inside a model may only be opened if it is local or on the server the model itself came from:
+// opening "\\\\other-host\\x" would send the user's Windows login to that host.
+bool RefAllowed(const std::string& ref, const std::string& owner) {
+    std::string h = RemoteHostOf(ref);
+    return h.empty() || h == RemoteHostOf(owner);
+}
+
 struct V3 { float x, y, z; };
 inline V3 Sub(V3 a, V3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
 inline V3 Cross(V3 a, V3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
@@ -76,11 +97,17 @@ int UfbxTexture(Model& M, TexCache& tc, ufbx_texture* t, const std::string& dir,
     if (t->relative_filename.length) tries.push_back(dir + t->relative_filename.data);
     if (t->filename.length) tries.push_back(dir + BaseOf(t->filename.data));
     if (t->relative_filename.length) tries.push_back(dir + BaseOf(t->relative_filename.data));
-    for (size_t i = 0; !ok && i < tries.size(); ++i) ok = dec(nullptr, 0, tries[i], tex);
+    for (size_t i = 0; !ok && i < tries.size(); ++i)
+        if (RefAllowed(tries[i], dir)) ok = dec(nullptr, 0, tries[i], tex);
     int id = -1;
     if (ok && tex.w > 0 && tex.h > 0) { id = (int)M.texs.size(); M.texs.push_back(std::move(tex)); }
     tc.idx[t] = id;
     return id;
+}
+
+bool UfbxOpen(void* user, ufbx_stream* stream, const char* p, size_t len, const ufbx_open_file_info* info) {
+    if (!RefAllowed(std::string(p, len), *(const std::string*)user)) return false;
+    return ufbx_default_open_file(nullptr, stream, p, len, info);
 }
 
 bool LoadUfbx(const std::string& path, Model& M, std::string& err, const FileReader& rd, const ImageDecoder& dec) {
@@ -88,6 +115,8 @@ bool LoadUfbx(const std::string& path, Model& M, std::string& err, const FileRea
     if (!rd(path, data)) { err = "read"; return false; }
     ufbx_load_opts o = {};
     o.load_external_files = true;
+    o.open_file_cb.fn = UfbxOpen;
+    o.open_file_cb.user = (void*)&path;
     o.ignore_missing_external_files = true;
     o.generate_missing_normals = true;
     o.obj_search_mtl_by_filename = true;
@@ -169,9 +198,12 @@ bool LoadUfbx(const std::string& path, Model& M, std::string& err, const FileRea
 
 // ---------------------------------------------------------------- glTF / GLB
 thread_local const FileReader* tl_reader = nullptr;
+thread_local const std::string* tl_owner = nullptr;
 cgltf_result ReadCb(const cgltf_memory_options*, const cgltf_file_options*, const char* path, cgltf_size* size, void** data) {
     std::vector<uint8_t> b;
-    if (!tl_reader || !(*tl_reader)(path, b)) return cgltf_result_file_not_found;
+    if (!tl_reader || !tl_owner || !RefAllowed(path, *tl_owner) || !(*tl_reader)(path, b)) return cgltf_result_file_not_found;
+    // a non-zero *size is the length the glTF declared for this buffer: a shorter file must not pass as that long
+    if (*size && b.size() < *size) return cgltf_result_data_too_short;
     void* p = malloc(b.empty() ? 1 : b.size());
     if (!p) return cgltf_result_out_of_memory;
     if (!b.empty()) memcpy(p, b.data(), b.size());
@@ -200,9 +232,9 @@ int GltfTexture(Model& M, std::map<const cgltf_image*, int>& cache, const cgltf_
                 const char* b64 = uri.c_str() + c + 8;
                 size_t len = strlen(b64), pad = 0;
                 while (len > pad && b64[len - 1 - pad] == '=') ++pad;
-                size_t sz = len / 4 * 3 - pad;
+                size_t sz = len / 4 * 3 > pad ? len / 4 * 3 - pad : 0;
                 void* out = nullptr;
-                if (cgltf_load_buffer_base64(&opts, sz, b64, &out) == cgltf_result_success) {
+                if (sz && cgltf_load_buffer_base64(&opts, sz, b64, &out) == cgltf_result_success) {
                     ok = dec(out, sz, "", tex);
                     free(out);
                 }
@@ -211,7 +243,7 @@ int GltfTexture(Model& M, std::map<const cgltf_image*, int>& cache, const cgltf_
             std::vector<char> u(uri.begin(), uri.end());
             u.push_back(0);
             cgltf_decode_uri(u.data());
-            ok = dec(nullptr, 0, dir + u.data(), tex);
+            if (RefAllowed(dir + u.data(), dir)) ok = dec(nullptr, 0, dir + u.data(), tex);
         }
     }
     int id = -1;
@@ -225,9 +257,13 @@ bool LoadGltf(const std::string& path, Model& M, std::string& err, const FileRea
     o.file.read = ReadCb;
     o.file.release = ReleaseCb;
     tl_reader = &rd;
+    tl_owner = &path;
     cgltf_data* d = nullptr;
-    if (cgltf_parse_file(&o, path.c_str(), &d) != cgltf_result_success) { tl_reader = nullptr; err = "parse"; return false; }
-    if (cgltf_load_buffers(&o, d, path.c_str()) != cgltf_result_success) { cgltf_free(d); tl_reader = nullptr; err = "buffers"; return false; }
+    if (cgltf_parse_file(&o, path.c_str(), &d) != cgltf_result_success) { tl_reader = nullptr; tl_owner = nullptr; err = "parse"; return false; }
+    // cgltf_validate: every accessor fits its buffer view, every view fits its buffer, every index is in range
+    if (cgltf_load_buffers(&o, d, path.c_str()) != cgltf_result_success || cgltf_validate(d) != cgltf_result_success) {
+        cgltf_free(d); tl_reader = nullptr; tl_owner = nullptr; err = "buffers"; return false;
+    }
     const std::string dir = DirOf(path);
     std::map<const cgltf_material*, int> matIdx;
     std::map<const cgltf_image*, int> texCache;
@@ -276,7 +312,7 @@ bool LoadGltf(const std::string& path, Model& M, std::string& err, const FileRea
                 else if (at0.type == cgltf_attribute_type_normal) an = at0.data;
                 else if (at0.type == cgltf_attribute_type_texcoord && at0.index == 0) at = at0.data;
             }
-            if (!ap) continue;
+            if (!ap || !ap->count) continue;
             size_t count = pr.indices ? pr.indices->count : ap->count;
             int mid = material(pr.material);
             for (size_t k = 0; k + 2 < count; k += 3) {
@@ -285,16 +321,17 @@ bool LoadGltf(const std::string& path, Model& M, std::string& err, const FileRea
                 for (int cc = 0; cc < 3; ++cc) {
                     size_t ix = pr.indices ? cgltf_accessor_read_index(pr.indices, k + cc) : k + cc;
                     float v[3] = {0, 0, 0}, nn[3] = {0, 1, 0}, uv[2] = {0, 0};
+                    if (ix >= ap->count) ix = 0;
                     cgltf_accessor_read_float(ap, ix, v, 3);
                     P[cc] = {w[0] * v[0] + w[4] * v[1] + w[8] * v[2] + w[12], w[1] * v[0] + w[5] * v[1] + w[9] * v[2] + w[13],
                              w[2] * v[0] + w[6] * v[1] + w[10] * v[2] + w[14]};
                     M.p.push_back(P[cc].x); M.p.push_back(P[cc].y); M.p.push_back(P[cc].z);
                     if (an) {
-                        cgltf_accessor_read_float(an, ix, nn, 3);
+                        if (ix < an->count) cgltf_accessor_read_float(an, ix, nn, 3);
                         V3 q = Norm({A * nn[0] + B * nn[1] + C * nn[2], D * nn[0] + E * nn[1] + F * nn[2], G * nn[0] + H * nn[1] + I * nn[2]});
                         M.n.push_back(q.x); M.n.push_back(q.y); M.n.push_back(q.z);
                     }
-                    if (at) cgltf_accessor_read_float(at, ix, uv, 2);
+                    if (at && ix < at->count) cgltf_accessor_read_float(at, ix, uv, 2);
                     M.t.push_back(uv[0]); M.t.push_back(uv[1]);
                 }
                 if (!an) {  // flat normal for this triangle
@@ -307,6 +344,7 @@ bool LoadGltf(const std::string& path, Model& M, std::string& err, const FileRea
     }
     cgltf_free(d);
     tl_reader = nullptr;
+    tl_owner = nullptr;
     if (M.m.empty()) { err = draco ? "draco" : "empty"; return false; }
     Finish(M);
     return true;
