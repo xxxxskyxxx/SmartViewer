@@ -144,6 +144,8 @@ void InitLang() {
         {L"수평 정렬\tCtrl+Shift+H", L"Horizontal\tCtrl+Shift+H"},
         {L"그리드 정렬\tCtrl+Shift+G", L"Grid\tCtrl+Shift+G"},
         {L"정렬 (현재 크기 유지)", L"Arrange (keep current sizes)"},
+        {L"지금 배치대로 정렬\tCtrl+Shift+Alt+X", L"Arrange as placed\tCtrl+Shift+Alt+X"},
+        {L"지금 배치대로 정렬 (크기 · 배치 유지, 간격만 맞춤)", L"Arrange as placed (keeps sizes and layout, evens the gaps)"},
         {L"수직 / 수평 / 그리드 정렬 (현재 크기 유지)", L"Vertical / horizontal / grid arrange (keep sizes)"},
         {L"새 이름을 입력하세요.", L"Enter a new name."},
         {L"이름에 \\ / : * ? \" < > | 는 쓸 수 없습니다.", L"Names cannot contain \\ / : * ? \" < > |"},

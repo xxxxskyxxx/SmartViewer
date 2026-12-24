@@ -2,7 +2,7 @@
 
 [한국어](HELP.md) · **English**
 
-For Smart Viewer 2.1.1. Smart Viewer is a frameless, transparent viewer for images, videos, AI/PDF files and 3D files. It runs on Windows 10 / 11 (x64) and installs without administrator rights.
+For Smart Viewer 2.1.2. Smart Viewer is a frameless, transparent viewer for images, videos, AI/PDF files and 3D files. It runs on Windows 10 / 11 (x64) and installs without administrator rights.
 
 > **Language.** The app itself has an English interface: right-click an image (or the tray icon) and pick **English** at the top of the menu. The installer and the entries it adds to the Windows Explorer right-click menu are in Korean only. This guide shows those names in Korean with a translation.
 
@@ -23,7 +23,7 @@ For Smart Viewer 2.1.1. Smart Viewer is a frameless, transparent viewer for imag
 
 ## 1. Installing
 
-1. Run `SmartViewer_Setup_2.1.1.exe`. If "Windows protected your PC" appears, click **More info → Run anyway**.
+1. Run `SmartViewer_Setup_2.1.2.exe`. If "Windows protected your PC" appears, click **More info → Run anyway**.
 2. In the format list, choose the image formats Smart Viewer should open (JPG, PNG, BMP, GIF, TIFF, WEBP, ICO, HEIC, AVIF). Add videos (MP4, MOV, WMV, AVI), AI, PDF and 3D files if you want them.
 3. If you choose **3D files**, FBX, OBJ, GLB, glTF and STL open in Smart Viewer. MAX, BLEND and SKP still open in their own program (3ds Max and so on) on double-click. To preview them, right-click the file → "Smart Viewer로 미리보기" (Preview in Smart Viewer).
 4. Answer **Yes** or **No** to "Use as the default image viewer?".
@@ -95,6 +95,19 @@ Menu → Arrange (keep current sizes). Match the sizes with Shift+wheel first, t
 - **Grid** `Ctrl+Shift+G`: a grid sized to the screen's proportions
 
 Because sizes are kept, a long row or column runs off the screen. Shrink the group with Shift+wheel and arrange again. `A` (Auto-arrange) also resizes everything to fit the screen.
+
+### Arranging as placed (2.1.2)
+
+Menu → Arrange (keep current sizes) → **Arrange as placed** `Ctrl+Shift+Alt+X`
+
+Use it after you have moved and resized the images by hand into roughly the shape you want. Vertical, Horizontal and Grid build a new layout; this command **reads the layout as it is** and only straightens it.
+
+- Sizes are not changed.
+- Rows, columns, and shapes such as small images stacked beside a big one are kept.
+- Overlaps are removed, the gaps between images are made equal, and each row or column is centered.
+- The group stays where it was. If it fits on the screen, it is moved so that it does not run off the screen.
+
+If the images are piled on top of each other so that no rows or columns can be read, they are lined up in the direction they are spread the most. An image shown in full screen is left alone.
 
 ## 4. Videos
 
@@ -258,6 +271,7 @@ The same list is in the right-click menu → **Shortcuts**.
 | Keyboard | H / V | Flip horizontally / vertically |
 | Keyboard | A / T | Auto-arrange / always on top on or off |
 | Keyboard | Ctrl + Shift + V / H / G | Vertical / horizontal / grid arrange (keep current sizes) |
+| Keyboard | Ctrl + Shift + Alt + X | Arrange as placed (keeps sizes and layout, evens the gaps) |
 | Keyboard | Ctrl + arrow keys | Move 1 px (Ctrl+Shift: 10 px) |
 | Keyboard | Ctrl + O / Ctrl + C | Add images / copy |
 | Keyboard | Ctrl + E / Ctrl + Q | Save with size and format / reduce file size |

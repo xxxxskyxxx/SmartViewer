@@ -37,7 +37,7 @@ enum : UINT {
     ID_ARRANGE, ID_AUTOARRANGE, ID_REPLACE, ID_FRONT,
     ID_SESS_SAVE, ID_SESS_LOAD, ID_SESS_LAST, ID_SESS_FOLDER,
     ID_COPY, ID_OPENLOC, ID_DEFAULTAPP, ID_HELP, ID_COMPRESS, ID_PREV, ID_NEXT, ID_FIRST, ID_LAST, ID_FULL, ID_GZIN, ID_GZOUT, ID_KEYS_INFO,
-    ID_MANUAL, ID_CREDIT, ID_LANG_KO, ID_LANG_EN, ID_RENAME, ID_AR_VERT, ID_AR_HORZ, ID_AR_GRID, ID_PG_PREV, ID_PG_NEXT, ID_VEC_BG, ID_V_PLAY, ID_V_BACK, ID_V_FWD, ID_V_STEPB, ID_V_STEPF, ID_V_LOOP, ID_V_MUTE,
+    ID_MANUAL, ID_CREDIT, ID_LANG_KO, ID_LANG_EN, ID_RENAME, ID_AR_VERT, ID_AR_HORZ, ID_AR_GRID, ID_AR_TIDY, ID_PG_PREV, ID_PG_NEXT, ID_VEC_BG, ID_V_PLAY, ID_V_BACK, ID_V_FWD, ID_V_STEPB, ID_V_STEPF, ID_V_LOOP, ID_V_MUTE,
     ID_V_VOL100, ID_V_VOL75, ID_V_VOL50, ID_V_VOL25,
     ID_CLOSE, ID_CLOSE_ALL, ID_EXIT, ID_PRINT,
     ID_M_RESET, ID_M_FRONT, ID_M_SIDE, ID_M_TOP, ID_M_WIRE, ID_M_OPENMAX,
@@ -2317,6 +2317,78 @@ static void ArrangeKeepSize(int kind) {
     for (size_t k = 0; k < n; ++k) SetGeometry(items[k], (int)(ox + rx[k]), (int)(oy + ry[k]), items[k]->scale, true);
 }
 
+// "Arrange as placed": keeps every size AND the layout the user made by hand (rows, columns,
+// a big image next to a stack of small ones...), and only straightens it: equal gaps, no overlap,
+// centered lines. The layout is read by cutting the group along empty bands, rows first
+// (recursive XY-cut). Only the middle half of each image counts, so slight overlaps still separate.
+struct TidyBox { Item* it; long x, y, w, h; };   // x,y: where it is now -> where it goes (relative)
+
+static void TidyLayout(std::vector<TidyBox>& v, size_t a, size_t b, long gap, long& W, long& H) {
+    if (b - a == 1) { v[a].x = v[a].y = 0; W = v[a].w; H = v[a].h; return; }
+    for (int axis = 1; axis >= -1; --axis) {   // 1: cut into rows, 0: into columns, -1: no clean cut
+        auto lo = [&](const TidyBox& t) { return axis == 1 ? t.y + t.h / 4 : t.x + t.w / 4; };
+        auto hi = [&](const TidyBox& t) { return axis == 1 ? t.y + t.h - t.h / 4 : t.x + t.w - t.w / 4; };
+        auto mid = [&](const TidyBox& t) { return axis == 1 ? t.y + t.h / 2 : t.x + t.w / 2; };
+        std::vector<size_t> cuts{a};
+        if (axis >= 0) {
+            std::stable_sort(v.begin() + a, v.begin() + b, [&](const TidyBox& p, const TidyBox& q) { return lo(p) < lo(q); });
+            long end = hi(v[a]);
+            for (size_t k = a + 1; k < b; ++k) {
+                if (lo(v[k]) >= end) cuts.push_back(k);
+                end = std::max(end, hi(v[k]));
+            }
+            if (cuts.size() < 2) continue;
+        } else {
+            // a pile: line the images up along the direction they are spread the most
+            long l = LONG_MAX, t = LONG_MAX, r = LONG_MIN, bt = LONG_MIN;
+            for (size_t k = a; k < b; ++k) {
+                l = std::min(l, v[k].x + v[k].w / 2); r = std::max(r, v[k].x + v[k].w / 2);
+                t = std::min(t, v[k].y + v[k].h / 2); bt = std::max(bt, v[k].y + v[k].h / 2);
+            }
+            axis = (bt - t > r - l) ? 1 : 0;
+            std::stable_sort(v.begin() + a, v.begin() + b, [&](const TidyBox& p, const TidyBox& q) { return mid(p) < mid(q); });
+            for (size_t k = a + 1; k < b; ++k) cuts.push_back(k);
+        }
+        cuts.push_back(b);
+        const size_t parts = cuts.size() - 1;
+        std::vector<long> pw(parts), ph(parts);
+        long cross = 0;
+        for (size_t q = 0; q < parts; ++q) {
+            TidyLayout(v, cuts[q], cuts[q + 1], gap, pw[q], ph[q]);
+            cross = std::max(cross, axis == 1 ? pw[q] : ph[q]);
+        }
+        long pos = 0;
+        for (size_t q = 0; q < parts; ++q) {
+            long dx = axis == 1 ? (cross - pw[q]) / 2 : pos;
+            long dy = axis == 1 ? pos : (cross - ph[q]) / 2;
+            for (size_t k = cuts[q]; k < cuts[q + 1]; ++k) { v[k].x += dx; v[k].y += dy; }
+            pos += (axis == 1 ? ph[q] : pw[q]) + gap;
+        }
+        if (axis == 1) { W = cross; H = pos - gap; } else { W = pos - gap; H = cross; }
+        return;
+    }
+}
+
+static void ArrangeTidy() {
+    std::vector<TidyBox> v;
+    for (auto* it : g_items) if (!it->full) v.push_back({it, it->ix, it->iy, it->zw, it->zh});
+    if (v.size() < 2) return;
+    long l = LONG_MAX, t = LONG_MAX, r = LONG_MIN, b = LONG_MIN;
+    for (auto& e : v) {
+        l = std::min(l, e.x); t = std::min(t, e.y);
+        r = std::max(r, e.x + e.w); b = std::max(b, e.y + e.h);
+    }
+    POINT center = {(l + r) / 2, (t + b) / 2};
+    RECT wa = WorkAreaAt(center);
+    const long waW = wa.right - wa.left, waH = wa.bottom - wa.top;
+    long W = 0, H = 0;
+    TidyLayout(v, 0, v.size(), MulDiv(10, MonitorDpi(center), 96), W, H);
+    long ox = center.x - W / 2, oy = center.y - H / 2;
+    ox = (W <= waW) ? std::max((long)wa.left, std::min(ox, (long)wa.right - W)) : (long)wa.left;
+    oy = (H <= waH) ? std::max((long)wa.top, std::min(oy, (long)wa.bottom - H)) : (long)wa.top;
+    for (auto& e : v) SetGeometry(e.it, (int)(ox + e.x), (int)(oy + e.y), e.it->scale, true);
+}
+
 struct RenamePlan {
     std::vector<Item*> items;
     std::vector<std::wstring> targets;
@@ -2675,6 +2747,7 @@ static const Shortcut kKeyboardKeys[] = {
     {L"H / V", L"좌우 / 상하 반전"},
     {L"A", L"자동 정렬 (화면에 맞춰 크기 조절)"},
     {L"Ctrl + Shift + V / H / G", L"수직 / 수평 / 그리드 정렬 (현재 크기 유지)"},
+    {L"Ctrl + Shift + Alt + X", L"지금 배치대로 정렬 (크기 · 배치 유지, 간격만 맞춤)"},
     {L"T", L"항상 위에 표시 켜기 / 끄기"},
     {L"Ctrl + 방향키", L"1px 이동 (Ctrl+Shift: 10px)"},
     {L"Ctrl + O", L"이미지 추가"},
@@ -2957,6 +3030,8 @@ static HMENU BuildItemMenu(Item* it) {
         AppendMenuW(ar, MF_STRING, ID_AR_VERT, T(L"수직 정렬\tCtrl+Shift+V"));
         AppendMenuW(ar, MF_STRING, ID_AR_HORZ, T(L"수평 정렬\tCtrl+Shift+H"));
         AppendMenuW(ar, MF_STRING, ID_AR_GRID, T(L"그리드 정렬\tCtrl+Shift+G"));
+        AppendMenuW(ar, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(ar, MF_STRING, ID_AR_TIDY, T(L"지금 배치대로 정렬\tCtrl+Shift+Alt+X"));
         AppendMenuW(m, MF_POPUP | (g_items.size() > 1 ? 0 : MF_GRAYED), (UINT_PTR)ar, T(L"정렬 (현재 크기 유지)"));
     }
     AppendMenuW(m, MF_STRING | (g_set.autoArrange ? MF_CHECKED : 0), ID_AUTOARRANGE, T(L"이미지 추가 시 자동 정렬"));
@@ -3008,6 +3083,8 @@ static HMENU BuildTrayMenu() {
         AppendMenuW(ar, MF_STRING, ID_AR_VERT, T(L"수직 정렬\tCtrl+Shift+V"));
         AppendMenuW(ar, MF_STRING, ID_AR_HORZ, T(L"수평 정렬\tCtrl+Shift+H"));
         AppendMenuW(ar, MF_STRING, ID_AR_GRID, T(L"그리드 정렬\tCtrl+Shift+G"));
+        AppendMenuW(ar, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(ar, MF_STRING, ID_AR_TIDY, T(L"지금 배치대로 정렬\tCtrl+Shift+Alt+X"));
         AppendMenuW(m, MF_POPUP | (g_items.size() > 1 ? 0 : MF_GRAYED), (UINT_PTR)ar, T(L"정렬 (현재 크기 유지)"));
     }
     AppendMenuW(m, MF_STRING | (g_items.empty() ? MF_GRAYED : 0), ID_SESS_SAVE, T(L"세션 저장…"));
@@ -3369,6 +3446,7 @@ static bool GlobalCommand(UINT id, HWND owner) {
         case ID_AR_VERT: ArrangeKeepSize(AR_VERT); return true;
         case ID_AR_HORZ: ArrangeKeepSize(AR_HORZ); return true;
         case ID_AR_GRID: ArrangeKeepSize(AR_GRID); return true;
+        case ID_AR_TIDY: ArrangeTidy(); return true;
         case ID_LANG_KO: case ID_LANG_EN:
             g_lang = (id == ID_LANG_EN) ? 1 : 0;
             SaveSettings();
@@ -3903,6 +3981,7 @@ static LRESULT CALLBACK ItemProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     else if (!ctrl) Flip(it, false);
                     return 0;
                 case 'G': if (ctrl && shift) ArrangeKeepSize(AR_GRID); return 0;
+                case 'X': if (ctrl && shift && (GetKeyState(VK_MENU) & 0x8000)) ArrangeTidy(); return 0;
                 case 'B': if (!ctrl && it->vec) ItemCommand(it, ID_VEC_BG); return 0;
                 case 'F':
                     if (shift) ToggleFull(it);

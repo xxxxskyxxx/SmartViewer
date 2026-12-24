@@ -1,4 +1,4 @@
-# Smart Viewer 2.1.1
+# Smart Viewer 2.1.2
 
 [한국어](README.md) · **English**
 
@@ -9,7 +9,7 @@ A frameless, transparent viewer for images, videos, AI/PDF files and 3D files (W
 
 - **Help**: [docs/HELP_en.md](docs/HELP_en.md) — from installing to shortcuts and the FAQ
 - **Download**: `SmartViewer_<version>.zip` (installer + user manual PDF) from [Releases](https://github.com/xxxxskyxxx/SmartViewer/releases)
-- **What changed**: [docs/RELEASE_NOTES_v2.1.1.md](docs/RELEASE_NOTES_v2.1.1.md) and the full history in [docs/CHANGELOG.md](docs/CHANGELOG.md) (both in Korean)
+- **What changed**: [docs/RELEASE_NOTES_v2.1.2.md](docs/RELEASE_NOTES_v2.1.2.md) and the full history in [docs/CHANGELOG.md](docs/CHANGELOG.md) (both in Korean)
 
 The app has an English interface: right-click an image and pick **English** at the top of the menu. The installer, the Explorer right-click entries it adds, and the bundled PDF manual are in Korean only.
 
@@ -18,7 +18,7 @@ The app has an English interface: right-click an image and pick **English** at t
 <p align="center"><img src="docs/img/model_views.jpg" alt="Three views of a 3D model"><br><sub>The same OBJ model, rotated. From the left: studio background, <code>W</code> wireframe on top, <code>B</code> transparent background.</sub></p>
 
 ## Installing
-Run `SmartViewer_Setup_2.1.1.exe` → check the list of image formats → **choose whether to make it the default viewer** → install.
+Run `SmartViewer_Setup_2.1.2.exe` → check the list of image formats → **choose whether to make it the default viewer** → install.
 It installs for the current user without administrator rights (`%LOCALAPPDATA%\Programs\Smart Viewer`).
 
 > The program is not signed. If SmartScreen warns you, click **More info → Run anyway**.
@@ -35,6 +35,7 @@ It installs for the current user without administrator rights (`%LOCALAPPDATA%\P
 | Full screen | Shift+F (or F11, Alt+Enter) — the whole monitor on a black background, filling the screen while keeping proportions (small images and videos are enlarged, double-click for 100% ↔ fit). Wheel zoom, drag and ←/→ work as usual. Esc or Shift+F returns to the previous position and size |
 | Several images together | **Shift+wheel** zooms every visible image around the centre of the group (Ctrl++ / Ctrl+− do the same). **Shift+drag with the wheel button** moves all images together (wheel-button drag alone moves one image) |
 | Arrange keeping sizes | Ctrl+Shift+V vertical / Ctrl+Shift+H horizontal / Ctrl+Shift+G grid — keeps the sizes you set with Shift+wheel and arranges positions only (on-screen order is kept) |
+| Arrange as placed (2.1.2) | Ctrl+Shift+Alt+X — keeps the layout you made by hand (rows, columns, small images stacked beside a big one) and every size, and only removes overlaps and evens out the gaps and lines |
 | Move | Drag (Ctrl+drag moves all images), Ctrl+arrow keys 1 px / Ctrl+Shift 10 px |
 | Transparent background | Everything outside the image is fully transparent — the desktop shows through transparent parts of a PNG too |
 | Always on top | On by default, `T` to switch |

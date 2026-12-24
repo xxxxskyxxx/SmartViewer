@@ -1,4 +1,4 @@
-# Smart Viewer 2.1.1
+# Smart Viewer 2.1.2
 
 **한국어** · [English](README_en.md)
 
@@ -9,14 +9,14 @@
 
 - **도움말**: [docs/HELP.md](docs/HELP.md) — 설치부터 단축키, 자주 묻는 질문까지
 - **내려받기**: [Releases](https://github.com/xxxxskyxxx/SmartViewer/releases)에서 `SmartViewer_<버전>.zip`(설치 파일 + 사용설명서 PDF)
-- **이번 버전에서 바뀐 것**: [docs/RELEASE_NOTES_v2.1.1.md](docs/RELEASE_NOTES_v2.1.1.md) · 전체 기록은 [docs/CHANGELOG.md](docs/CHANGELOG.md)
+- **이번 버전에서 바뀐 것**: [docs/RELEASE_NOTES_v2.1.2.md](docs/RELEASE_NOTES_v2.1.2.md) · 전체 기록은 [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
 <p align="center"><img src="docs/img/multi_view.jpg" alt="이미지 여덟 장을 모아 본 화면"><br><sub>이미지 여덟 장을 한 번에 연 화면. 크기와 비율이 달라도 줄마다 높이를 맞춰 빈틈없이 놓입니다.</sub></p>
 
 <p align="center"><img src="docs/img/model_views.jpg" alt="3D 모델 보기 세 가지"><br><sub>같은 OBJ 모델을 돌려 본 화면. 왼쪽부터 스튜디오 배경, <code>W</code> 와이어프레임 함께 보기, <code>B</code> 투명 배경.</sub></p>
 
 ## 설치
-`SmartViewer_Setup_2.1.1.exe` 실행 → 이미지 형식 목록 확인 → **기본 뷰어로 쓸지 선택** → 설치.
+`SmartViewer_Setup_2.1.2.exe` 실행 → 이미지 형식 목록 확인 → **기본 뷰어로 쓸지 선택** → 설치.
 관리자 권한 없이 현재 사용자에게 설치됩니다 (`%LOCALAPPDATA%\Programs\Smart Viewer`).
 
 > 서명되지 않은 프로그램이라 SmartScreen 경고가 뜨면 **추가 정보 → 실행**을 누르세요.
@@ -33,6 +33,7 @@
 | 전체 화면 | Shift+F (또는 F11, Alt+Enter) — 모니터 전체를 검은 배경으로, 비율을 유지한 채 화면을 가득 채움(작은 이미지·영상도 확대, 더블클릭 100%↔맞춤), 휠 확대·드래그 이동·←/→ 넘기기 그대로. Esc/Shift+F로 원래 위치·크기로 복귀 |
 | 여러 이미지 함께 | **Shift+휠** = 보이는 모든 이미지를 전체 묶음의 중심 기준으로 함께 확대/축소 (Ctrl++ / Ctrl+− 도 동일). **Shift+휠 버튼 드래그** = 모든 이미지를 함께 옮겨 두기 (휠 버튼 드래그만 = 그 이미지만) |
 | 크기 유지 정렬 | Ctrl+Shift+V 수직 / Ctrl+Shift+H 수평 / Ctrl+Shift+G 그리드 — Shift+휠로 맞춘 크기 그대로 위치만 정렬 (화면 순서 유지) |
+| 지금 배치대로 정렬 (2.1.2) | Ctrl+Shift+Alt+X — 손으로 옮기고 크기를 바꿔 둔 배치(줄 · 칸 · 큰 그림 옆에 작은 그림 쌓기)와 크기는 그대로 두고, 겹침을 풀고 간격과 줄만 가지런히 맞춤 |
 | 위치 이동 | 드래그 (Ctrl+드래그 = 모든 이미지 함께), Ctrl+방향키 1px / Ctrl+Shift 10px |
 | 투명 배경 | 이미지 바깥은 완전히 투명 — PNG의 투명 부분도 바탕화면이 보임 |
 | 항상 위 | 기본 켜짐, `T` 키로 전환 |
