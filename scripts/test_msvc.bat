@@ -19,9 +19,11 @@ if not exist "%OUT%\ufbx.obj" cl /nologo /c /O2 /MT /W0 /Fo"%OUT%\ufbx.obj" ..\t
 %CXX% /Fe"%OUT%\test_thumbnails.exe" test_thumbnails.cpp || exit /b 1
 %CXX% /Fe"%OUT%\test_subtitles.exe" test_subtitles.cpp || exit /b 1
 %CXX% /Fe"%OUT%\test_model.exe" test_model.cpp ..\src\model3d.cpp "%OUT%\ufbx.obj" || exit /b 1
+%CXX% /DUNICODE /D_UNICODE /Fe"%OUT%\test_update.exe" test_update.cpp ..\src\json.cpp ..\src\update.cpp winhttp.lib advapi32.lib user32.lib || exit /b 1
 rem render_model.cpp (optional model-to-PPM viewer) needs libpng and is not built here.
 
 "%OUT%\test_thumbnails.exe" data\testvray.max || exit /b 1
 "%OUT%\test_subtitles.exe" || exit /b 1
 "%OUT%\test_model.exe" || exit /b 1
+"%OUT%\test_update.exe" || exit /b 1
 echo == ALL TESTS OK

@@ -9,6 +9,8 @@
 #include <shobjidl.h>
 #include <urlmon.h>
 #include "thumb3d_core.h"  // DibToPixels for clipboard bitmaps
+#include "update_core.h"
+#include <ctime>
 
 // ---------------------------------------------------------------- constants
 static const wchar_t* kHostClass = L"SmartViewerHostWnd";
@@ -24,6 +26,8 @@ enum : UINT {
     WM_APP_PREFETCHED,
     WM_APP_VIDEOEVT,
     WM_APP_FRONT,
+    WM_APP_UPDATE,
+    WM_APP_UPDATEDL,
 };
 enum : UINT_PTR { TIMER_BATCH = 1, TIMER_HQ = 2, TIMER_UI = 3, TIMER_VIDEO = 4, TIMER_CLICK = 5, TIMER_TOAST = 6 };
 
@@ -42,6 +46,7 @@ enum : UINT {
     ID_CLOSE, ID_CLOSE_ALL, ID_EXIT, ID_PRINT,
     ID_M_RESET, ID_M_FRONT, ID_M_SIDE, ID_M_TOP, ID_M_WIRE, ID_M_OPENMAX,
     ID_PASTE,
+    ID_UPD_CHECK, ID_UPD_AUTO, ID_UPD_INSTALL,
     ID_SUB_ON, ID_SUB_OFF, ID_SUB_LOAD, ID_SUB_EARLY, ID_SUB_LATE, ID_SUB_RESET,
     ID_LAST_SEQUENTIAL,
     ID_RECENT_BASE = 300,  // .. +9
@@ -57,6 +62,8 @@ struct Settings {
     bool autoArrange = true;
     bool replaceOnOpen = false;
     int jpegQuality = 92;
+    bool updateCheck = true;      // look for a new version once a day
+    long long lastCheck = 0;      // time() of the last successful look
     std::vector<std::wstring> recent;
 };
 
@@ -270,6 +277,12 @@ static void LoadSettings() {
     g_set.autoArrange = GetPrivateProfileIntW(L"View", L"AutoArrange", 1, ip) != 0;
     g_set.replaceOnOpen = GetPrivateProfileIntW(L"View", L"ReplaceOnOpen", 0, ip) != 0;
     g_set.jpegQuality = GetPrivateProfileIntW(L"Export", L"JpegQuality", 92, ip);
+    g_set.updateCheck = GetPrivateProfileIntW(L"Update", L"AutoCheck", 1, ip) != 0;
+    {
+        wchar_t lc[32] = {};
+        GetPrivateProfileStringW(L"Update", L"LastCheck", L"0", lc, 32, ip);
+        g_set.lastCheck = _wtoi64(lc);
+    }
     int lang = (int)GetPrivateProfileIntW(L"View", L"Lang", -1, ip);
     if (lang < 0) lang = (PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_KOREAN) ? 0 : 1;  // first run: follow Windows
     g_lang = lang == 1 ? 1 : 0;
@@ -291,6 +304,8 @@ static void SaveSettings() {
     wchar_t q[16];
     swprintf(q, 16, L"%d", g_set.jpegQuality);
     WritePrivateProfileStringW(L"Export", L"JpegQuality", q, ip);
+    WritePrivateProfileStringW(L"Update", L"AutoCheck", g_set.updateCheck ? L"1" : L"0", ip);
+    WritePrivateProfileStringW(L"Update", L"LastCheck", std::to_wstring(g_set.lastCheck).c_str(), ip);
     WritePrivateProfileStringW(L"View", L"Lang", g_lang == 1 ? L"1" : L"0", ip);
     WritePrivateProfileStringW(L"Recent", nullptr, nullptr, ip);
     for (size_t i = 0; i < g_set.recent.size() && i < 8; ++i) {
@@ -2773,6 +2788,76 @@ static const Shortcut kKeyboardKeys[] = {
     {L"[ / ]", L"동영상 재생 속도"},
 };
 
+// ---------------------------------------------------------------- update
+static UpdInfo g_upd;            // the newest release, when it is newer than this program
+static bool g_updBusy = false;   // an installer download is running
+
+static bool UpdAvailable() { return g_upd.ok && UpdCompare(g_upd.version, APP_VERSION) > 0; }
+static int UpdBox(const std::wstring& text, UINT flags) {
+    g_modal++;
+    int r = MessageBoxW(nullptr, text.c_str(), APP_NAME, flags | MB_TOPMOST | MB_SETFOREGROUND);
+    g_modal--;
+    return r;
+}
+static void UpdOpenPage() { ShellExecuteW(nullptr, L"open", UPD_PAGE_URL, nullptr, nullptr, SW_SHOWNORMAL); }
+
+static void AppendUpdateMenu(HMENU parent) {
+    HMENU u = CreatePopupMenu();
+    if (UpdAvailable())
+        AppendMenuW(u, MF_STRING | (g_updBusy ? MF_GRAYED : 0), ID_UPD_INSTALL, (std::wstring(T(L"새 버전 설치…")) + L"  (" + g_upd.version + L")").c_str());
+    AppendMenuW(u, MF_STRING, ID_UPD_CHECK, T(L"지금 업데이트 확인"));
+    AppendMenuW(u, MF_STRING | (g_set.updateCheck ? MF_CHECKED : 0), ID_UPD_AUTO, T(L"하루에 한 번 자동으로 확인"));
+    AppendMenuW(u, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(u, MF_STRING | MF_GRAYED, ID_KEYS_INFO, (std::wstring(T(L"현재 버전")) + L"  " + APP_VERSION).c_str());
+    AppendMenuW(parent, MF_POPUP, (UINT_PTR)u, UpdAvailable() ? T(L"업데이트 — 새 버전 있음") : T(L"업데이트"));
+}
+
+// Asks, then downloads the installer in the background. Without an installer that can be checked
+// (no SHA-256 from GitHub, or only a zip) the release page is opened instead.
+static void UpdInstall() {
+    if (!UpdAvailable() || g_updBusy) return;
+    if (g_upd.exeUrl.empty()) {
+        if (UpdBox(std::wstring(T(L"새 버전: ")) + g_upd.version + L"\n" + T(L"이 버전은 프로그램 안에서 설치할 수 없습니다. 내려받기 페이지를 열까요?"), MB_ICONINFORMATION | MB_OKCANCEL) == IDOK)
+            UpdOpenPage();
+        return;
+    }
+    if (UpdBox(std::wstring(T(L"새 버전: ")) + g_upd.version + L"\n" + T(L"내려받아 설치할까요? 설치가 시작되면 열려 있는 창은 닫힙니다."), MB_ICONQUESTION | MB_OKCANCEL) != IDOK)
+        return;
+    g_updBusy = true;
+    g_modal++;   // keeps the program alive until the download answers
+    Notify(APP_NAME, T(L"새 버전을 내려받는 중…"));
+    UpdDownloadAsync(g_host, WM_APP_UPDATEDL, g_upd, JoinPath(g_dataDir, L"update"));
+}
+
+static void OnUpdateChecked(bool manual, UpdInfo* info) {
+    std::unique_ptr<UpdInfo> hold(info);
+    if (!info->ok) {
+        if (manual) UpdBox(T(L"업데이트를 확인하지 못했습니다. 인터넷 연결을 확인하세요."), MB_ICONWARNING);
+        return;
+    }
+    g_set.lastCheck = (long long)time(nullptr);
+    SaveSettings();
+    if (UpdCompare(info->version, APP_VERSION) <= 0) {
+        if (manual) UpdBox(std::wstring(T(L"최신 버전을 쓰고 있습니다.")) + L"  (" + APP_VERSION + L")", MB_ICONINFORMATION);
+        return;
+    }
+    g_upd = *info;
+    if (manual) UpdInstall();
+    else Notify(APP_NAME, std::wstring(T(L"새 버전이 나왔습니다: ")) + g_upd.version + L"\n" + T(L"메뉴 → 업데이트 → 새 버전 설치"));
+}
+
+static void OnUpdateDownloaded(std::wstring* path) {
+    std::unique_ptr<std::wstring> hold(path);
+    g_updBusy = false;
+    g_modal--;
+    if (path->empty()) {
+        if (UpdBox(T(L"설치 파일을 받지 못했거나 파일 확인에 실패했습니다. 내려받기 페이지를 열까요?"), MB_ICONWARNING | MB_OKCANCEL) == IDOK) UpdOpenPage();
+    } else if ((INT_PTR)ShellExecuteW(nullptr, L"open", path->c_str(), nullptr, nullptr, SW_SHOWNORMAL) <= 32) {
+        UpdBox(T(L"설치 파일을 실행하지 못했습니다."), MB_ICONWARNING);
+    }
+    PostMessageW(g_host, WM_APP_CHECKEXIT, 0, 0);
+}
+
 static void AppendShortcutMenu(HMENU parent) {
     HMENU k = CreatePopupMenu();
     AppendMenuW(k, MF_STRING | MF_GRAYED, ID_KEYS_INFO, T(L"── 마우스 ──"));
@@ -3055,6 +3140,7 @@ static HMENU BuildItemMenu(Item* it) {
     AppendShortcutMenu(m);
     AppendMenuW(m, MF_STRING, ID_HELP, T(L"도움말\tF1"));
     AppendMenuW(m, MF_STRING | (FileExists(ManualPath()) ? 0 : MF_GRAYED), ID_MANUAL, T(L"사용설명서 (PDF)"));
+    AppendUpdateMenu(m);
     AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(m, MF_STRING, ID_CLOSE, T(L"닫기\tEsc"));
     AppendMenuW(m, MF_STRING | (g_items.size() > 1 ? 0 : MF_GRAYED), ID_CLOSE_ALL, T(L"모두 닫기\tCtrl+Shift+W"));
@@ -3093,6 +3179,7 @@ static HMENU BuildTrayMenu() {
     AppendMenuW(m, MF_STRING, ID_DEFAULTAPP, T(L"기본 이미지 뷰어로 설정…"));
     AppendMenuW(m, MF_STRING, ID_HELP, T(L"도움말"));
     AppendMenuW(m, MF_STRING | (FileExists(ManualPath()) ? 0 : MF_GRAYED), ID_MANUAL, T(L"사용설명서 (PDF)"));
+    AppendUpdateMenu(m);
     AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(m, MF_STRING | (g_items.empty() ? MF_GRAYED : 0), ID_CLOSE_ALL, T(L"모두 닫기"));
     AppendMenuW(m, MF_STRING, ID_EXIT, T(L"종료"));
@@ -3447,6 +3534,9 @@ static bool GlobalCommand(UINT id, HWND owner) {
         case ID_AR_HORZ: ArrangeKeepSize(AR_HORZ); return true;
         case ID_AR_GRID: ArrangeKeepSize(AR_GRID); return true;
         case ID_AR_TIDY: ArrangeTidy(); return true;
+        case ID_UPD_CHECK: UpdCheckAsync(g_host, WM_APP_UPDATE, true); return true;
+        case ID_UPD_AUTO: g_set.updateCheck = !g_set.updateCheck; SaveSettings(); return true;
+        case ID_UPD_INSTALL: UpdInstall(); return true;
         case ID_LANG_KO: case ID_LANG_EN:
             g_lang = (id == ID_LANG_EN) ? 1 : 0;
             SaveSettings();
@@ -4164,6 +4254,12 @@ static LRESULT CALLBACK HostProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_APP_PREFETCHED:
             OnPrefetched((Prefetched*)lp);
             return 0;
+        case WM_APP_UPDATE:
+            OnUpdateChecked(wp == 1, (UpdInfo*)lp);
+            return 0;
+        case WM_APP_UPDATEDL:
+            OnUpdateDownloaded((std::wstring*)lp);
+            return 0;
         case WM_APP_PASTE:
             if (!PasteClipboard(CursorPt())) PostMessageW(hwnd, WM_APP_CHECKEXIT, 0, 0);
             return 0;
@@ -4332,6 +4428,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
     else {
         g_nid.uVersion = NOTIFYICON_VERSION_4;
         Shell_NotifyIconW(NIM_SETVERSION, &g_nid);
+    }
+
+    {   // once a day, quietly: is there a newer version?
+        long long now = (long long)time(nullptr);
+        if (g_set.updateCheck && (now < g_set.lastCheck || now - g_set.lastCheck > 20 * 3600)) UpdCheckAsync(g_host, WM_APP_UPDATE, false);
     }
 
     if (command == L"paste") PostMessageW(g_host, WM_APP_PASTE, 0, 0);

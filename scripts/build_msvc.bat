@@ -20,11 +20,11 @@ if not exist "%OUT%\ufbx.obj" cl /nologo /c /O2 /MT /W0 /Fo"%OUT%\ufbx.obj" ..\t
 
 cl /nologo /MP /std:c++17 /utf-8 /O2 /MT /EHsc /W3 /DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS ^
   /Fo"%OUT%\\" /Fe"%OUT%\SmartViewer.exe" ^
-  main.cpp image.cpp json.cpp dialog.cpp compress.cpp print.cpp thumb3d.cpp model3d.cpp subtitle.cpp video.cpp vector.cpp lang.cpp ^
+  main.cpp image.cpp json.cpp dialog.cpp compress.cpp print.cpp thumb3d.cpp model3d.cpp subtitle.cpp video.cpp vector.cpp lang.cpp update.cpp ^
   "%OUT%\res.res" "%OUT%\ufbx.obj" ^
   /link /SUBSYSTEM:WINDOWS /MANIFEST:NO /OPT:REF /OPT:ICF ^
   ole32.lib oleaut32.lib uuid.lib windowscodecs.lib shlwapi.lib shell32.lib comdlg32.lib comctl32.lib gdi32.lib user32.lib ^
-  mfuuid.lib d3d11.lib winmm.lib dwmapi.lib winspool.lib advapi32.lib urlmon.lib || exit /b 1
+  mfuuid.lib d3d11.lib winmm.lib dwmapi.lib winspool.lib advapi32.lib urlmon.lib winhttp.lib || exit /b 1
 
 copy /y "%ROOT%\third_party\pdfium\bin\pdfium.dll" "%OUT%\" >nul
 echo == %OUT%\SmartViewer.exe

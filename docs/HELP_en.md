@@ -245,6 +245,20 @@ A session (.svs file) stores a layout of images so you can open it again later. 
 
 Sessions and settings are stored in `%APPDATA%\SmartViewer\` (`settings.ini`, `last.svs`, `Sessions\*.svs`).
 
+### Updates (2.1.2)
+
+When it starts, Smart Viewer checks **once a day** whether a new version has been released. If there is one, you get a taskbar notification and the **Updates** item in the menu changes to "Updates — new version available".
+
+Menu → Updates
+
+- **Install the new version…**: shown only when there is a new version. It asks once, then downloads the installer and runs it. The open windows are closed when the installation starts. Settings and sessions are kept.
+- **Check for updates now**: checks right away and tells you the result.
+- **Check automatically once a day**: untick it to stop the automatic check.
+
+Nothing is installed without asking. The downloaded installer is run only if its size and SHA-256 match what GitHub reports; otherwise it is not run and you are asked whether to open the download page. The check contacts GitHub only (`api.github.com`, `github.com`) and sends no information about you or the files you opened.
+
+Versions up to 2.1.1 do not have this feature, so 2.1.2 itself has to be downloaded from the [download page](https://github.com/xxxxskyxxx/SmartViewer/releases/latest) and installed by hand.
+
 ## 9. Shortcuts at a glance
 
 The same list is in the right-click menu → **Shortcuts**.

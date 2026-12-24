@@ -53,6 +53,7 @@ It installs for the current user without administrator rights (`%LOCALAPPDATA%\P
 | Subtitles | A subtitle file with the same name in the video's folder (.smi · .srt · .vtt · .ass; Korean first, e.g. movie.ko.srt) loads automatically. Menu → Subtitles: show/hide (S key), load, sync ±0.5 s. You can also drag a subtitle file onto the video. UTF-8 · UTF-16 · CP949 are detected automatically |
 | Opacity | Alt+wheel, menu 100/90/75/50/30% |
 | Sessions | Ctrl+S save / Ctrl+L open / recent sessions / the last session is saved automatically on exit. Double-click a `.svs` file to restore it |
+| Updates (2.1.2) | Checks for a new version once a day and tells you; Menu → Updates → Install the new version downloads and installs it. Nothing is installed without asking, and the download is run only if its SHA-256 matches. Can be turned off in the menu |
 | Protection for received files (2.1.1) | If a texture path inside a 3D model, or a file in a session, points to a **different server** (`\\server\...`), it is not opened or you are asked first. Malformed glTF files are not opened |
 | Rename | F2 / menu — one image takes the name you type; several become `name001`, `name002`… (on-screen order, extension kept, preview, stops and rolls back on a name clash) |
 | Language | Choose 한국어 / English at the top of the right-click or tray menu (remembered) |

@@ -75,6 +75,7 @@ MSYS2의 `mingw-w64-x86_64-gcc`(posix 스레드)와 NSIS를 설치하면 같은 
 | `compress.cpp` | | 용량 줄이기 창(JPG 품질/PNG 8비트/무손실, 미리보기·용량표, 작업 스레드) |
 | `dialog.cpp` | | 크기·형식 지정 저장 창, `DpiOf` |
 | `json.cpp` | | 세션(.svs) JSON 읽기/쓰기 |
+| `update.cpp` · `update_core.h` | | 업데이트 확인과 설치 파일 내려받기(WinHTTP). `update_core.h`는 네트워크 없이 테스트하는 부분(버전 비교, GitHub 응답 읽기) |
 | `lang.cpp` | | **생성 파일** — `tools/i18n/gen_lang.py`가 만듦. `T(L"한국어")` → 영어 |
 | `res.rc`, `app.manifest` | | 아이콘(ID 1), 버전 정보, PerMonitorV2 DPI 매니페스트 |
 
@@ -123,6 +124,8 @@ tests/run_tests.sh        # 리눅스/맥/WSL (g++)
 4. `scripts\build_release.ps1`(Windows) 또는 `./scripts/build_release.sh`(리눅스) → `dist/SmartViewer_<버전>.zip`
 5. 배포물은 **설치 파일 + 사용설명서 PDF 두 개만** (2.1.0부터, 사용자 요청).
 6. `docs/CHANGELOG.md`에 기록.
+   - **GitHub 릴리스에는 파일 두 개를 올립니다**: `dist/SmartViewer_<버전>.zip`과 `installer/SmartViewer_Setup_<버전>.exe`. 태그는 `v<버전>`, 초안 · 시험판 표시 없이. 프로그램의 업데이트 기능(2.1.2부터)은 최신 릴리스에서 이름이 정확히 `SmartViewer_Setup_<버전>.exe`인 파일을 찾아 받고, GitHub가 알려 주는 SHA-256과 맞춰 봅니다. exe가 없으면 사용자에게 내려받기 페이지만 열어 줍니다. 저장소 주소를 바꾸면 `src/update_core.h`의 주소 네 줄도 바꿔야 합니다.
+   - 실제 GitHub로 하는 시험: `build\tests\test_update.exe net <빈 폴더>` (최신 릴리스 읽기, 2.1.1 zip 받기, 틀린 해시 거부).
 7. 사용자 문서 갱신 — `README.md` · `README_en.md`(한국어 · 영어), `docs/HELP.md` · `docs/HELP_en.md`(도움말, 사용설명서 PDF와 같은 내용), `docs/RELEASE_NOTES_v<버전>.md`(설치 파일을 다시 만들면 SHA-256도 고침). 도움말 · README 그림(`docs/img/`)은 실제 화면을 찍은 것: `python tools\docshots\make_samples.py build\docshots\samples` → `powershell -ExecutionPolicy Bypass -File tools\docshots\shots.ps1`(모니터를 바탕 그림으로 덮고 찍음, 약 2분) → `build\docshots\raw`의 PNG를 줄여 `docs/img`에 JPG로 저장.
 
 ## 6. Windows에서 먼저 확인할 것
