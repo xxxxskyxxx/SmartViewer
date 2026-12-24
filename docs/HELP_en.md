@@ -6,6 +6,10 @@ For Smart Viewer 2.1.1. Smart Viewer is a frameless, transparent viewer for imag
 
 > **Language.** The app itself has an English interface: right-click an image (or the tray icon) and pick **English** at the top of the menu. The installer and the entries it adds to the Windows Explorer right-click menu are in Korean only. This guide shows those names in Korean with a translation.
 
+<p align="center"><img src="img/overview.jpg" alt="Images, 3D models, a 3ds Max file and a transparent PNG open together"><br><sub>Images, 3D models (OBJ, STL), a 3ds Max file and a transparent PNG opened at once and arranged automatically. There are no window frames, and the desktop shows between the pictures.</sub></p>
+
+> The pictures in this guide are real Smart Viewer 2.1.1 screens. The images and 3D models in them are samples made for this guide.
+
 - [1. Installing](#1-installing)
 - [2. Opening images and viewing several at once](#2-opening-images-and-viewing-several-at-once)
 - [3. Viewing controls](#3-viewing-controls)
@@ -31,6 +35,11 @@ Smart Viewer installs to `%LOCALAPPDATA%\Programs\Smart Viewer`. You can install
 ## 2. Opening images and viewing several at once
 
 When you open several images at once they gather on the screen and arrange themselves. The space around the images is transparent, so the desktop shows through.
+
+<p align="center"><img src="img/multi_view.jpg" alt="Eight images viewed together"><br><sub>Eight images opened at once. Different sizes and proportions are fitted into rows of equal height with no gaps.</sub></p>
+
+<p align="center"><img src="img/transparent_png.jpg" alt="A transparent PNG" width="340"><br><sub>The desktop shows through the transparent parts of a PNG.</sub></p>
+
 
 | To do this | Do this |
 |---|---|
@@ -119,6 +128,9 @@ MP4, M4V, MOV, WMV and AVI videos float without a frame, just like images. Zoom,
 
 Illustrator (.ai) and PDF files open like images. They are vector files, so zooming redraws them at that scale and they stay sharp. Illustrator does not need to be installed.
 
+<p align="center"><img src="img/pdf_view.jpg" alt="A PDF file" width="420"><br><sub>A PDF file. ← / → turn the pages.</sub></p>
+
+
 | To do this | Do this |
 |---|---|
 | Open | Right-click the file → "Smart Viewer로 보기" (View in Smart Viewer), or drag it onto an open image |
@@ -134,12 +146,20 @@ Illustrator (.ai) and PDF files open like images. They are vector files, so zoom
 
 ### 3ds Max, Blender and SketchUp files (MAX, BLEND, SKP)
 
+<p align="center"><img src="img/max_thumbnail.jpg" alt="A 3ds Max file preview" width="380"><br><sub>The thumbnail of a .max file, with the version and the Open in 3ds Max button at the bottom right (shown here with the Korean interface).</sub></p>
+
+
 - Smart Viewer shows the **thumbnail stored in the file**. 3ds Max stores the viewport as it was when the file was saved.
 - The **black badge at the bottom right** shows the version, for example 3ds Max 2027, Blender 4.2, SketchUp 2024.
 - A .max file has an **[Open in 3ds Max]** button above the badge (also in the right-click menu). It looks for the 3ds Max version that saved the file, and uses a newer one if that is missing. If only older versions are installed, it warns you first that the file may not open.
 - A file without a thumbnail shows a blank board with "no thumbnail". Compressed .blend files cannot be previewed.
 
 ### 3D models (FBX, OBJ, GLB, glTF, STL)
+
+<p align="center"><img src="img/model_views.jpg" alt="Three views of a 3D model"><br><sub>The same OBJ model, rotated. From the left: studio background, <code>W</code> wireframe on top, <code>B</code> transparent background.</sub></p>
+
+<p align="center"><img src="img/model_stl.jpg" alt="An STL model" width="460"><br><sub>An STL model on a transparent background.</sub></p>
+
 
 - These are drawn in real 3D. **Drag to rotate**, wheel to zoom. To move the window, drag with the wheel button or `Alt`+drag.
 - **Double-click** to return to the starting view. Right-click → **3D view** for front, side and top views.

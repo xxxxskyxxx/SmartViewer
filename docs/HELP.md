@@ -4,6 +4,10 @@
 
 Smart Viewer 2.1.1 기준입니다. Smart Viewer는 프레임 없이 투명하게 떠 있는 이미지 · 동영상 · AI/PDF · 3D 뷰어입니다. Windows 10 / 11(x64)용이며 관리자 권한 없이 설치됩니다.
 
+<p align="center"><img src="img/overview.jpg" alt="이미지 · 3D 모델 · 3ds Max 파일 · 투명 PNG를 함께 띄운 화면"><br><sub>이미지, 3D 모델(OBJ · STL), 3ds Max 파일, 투명 PNG를 한 번에 열어 자동 정렬한 화면입니다. 창 틀이 없고, 그림 사이로 바탕화면이 보입니다.</sub></p>
+
+> 이 도움말의 그림은 Smart Viewer 2.1.1의 실제 화면입니다. 그림 속 이미지와 3D 모델은 도움말용으로 만든 예제입니다.
+
 - [1. 설치](#1-설치)
 - [2. 이미지 열기와 여러 장 모아 보기](#2-이미지-열기와-여러-장-모아-보기)
 - [3. 보기 조작](#3-보기-조작)
@@ -29,6 +33,11 @@ Smart Viewer 2.1.1 기준입니다. Smart Viewer는 프레임 없이 투명하�
 ## 2. 이미지 열기와 여러 장 모아 보기
 
 여러 장을 한 번에 열면 화면에 모여 자동 정렬됩니다. 이미지 바깥 공간은 투명해서 바탕화면이 보입니다.
+
+<p align="center"><img src="img/multi_view.jpg" alt="이미지 여덟 장을 모아 본 화면"><br><sub>이미지 여덟 장을 한 번에 연 화면. 크기와 비율이 달라도 줄마다 높이를 맞춰 빈틈없이 놓입니다.</sub></p>
+
+<p align="center"><img src="img/transparent_png.jpg" alt="투명 PNG" width="340"><br><sub>투명 PNG는 투명한 부분으로 바탕화면이 그대로 비칩니다.</sub></p>
+
 
 | 하고 싶은 것 | 방법 |
 |---|---|
@@ -117,6 +126,9 @@ MP4 · M4V · MOV · WMV · AVI 동영상도 이미지와 똑같이 프레임 �
 
 일러스트레이터(.ai)와 PDF 파일도 이미지처럼 띄워 볼 수 있습니다. 벡터라서 휠로 확대하면 그 배율로 다시 그려 깨지지 않고 선명합니다. 일러스트레이터가 설치돼 있지 않아도 됩니다.
 
+<p align="center"><img src="img/pdf_view.jpg" alt="PDF 보기" width="420"><br><sub>PDF를 연 화면. ← / →로 페이지를 넘깁니다.</sub></p>
+
+
 | 하고 싶은 것 | 방법 |
 |---|---|
 | 열기 | 파일을 오른쪽 클릭 → Smart Viewer로 보기, 또는 열린 이미지 위로 끌어다 놓기 |
@@ -132,12 +144,20 @@ MP4 · M4V · MOV · WMV · AVI 동영상도 이미지와 똑같이 프레임 �
 
 ### 3ds Max · Blender · SketchUp 파일 (MAX, BLEND, SKP)
 
+<p align="center"><img src="img/max_thumbnail.jpg" alt="3ds Max 파일 미리보기" width="380"><br><sub>.max 파일의 썸네일. 오른쪽 아래에 버전과 [3ds Max로 열기] 버튼이 보입니다.</sub></p>
+
+
 - 파일 안에 저장된 **썸네일**을 보여 줍니다. 3ds Max는 저장할 때의 뷰포트 화면이 썸네일로 남습니다.
 - 이미지 **오른쪽 아래 검은 표시**에 버전이 나옵니다. 예: 3ds Max 2027, Blender 4.2, SketchUp 2024.
 - .max 파일은 그 위의 **[3ds Max로 열기]** 버튼(또는 오른쪽 버튼 메뉴)으로 바로 엽니다. 파일과 같은 버전의 3ds Max를 찾고, 없으면 더 새로운 버전으로 엽니다. 더 오래된 버전만 있으면 열리지 않을 수 있다고 먼저 알려 줍니다.
 - 썸네일이 없는 파일은 빈 판에 "썸네일 없음"이 표시됩니다. 압축 저장한 .blend 파일은 미리보기를 지원하지 않습니다.
 
 ### 3D 모델 (FBX, OBJ, GLB, glTF, STL)
+
+<p align="center"><img src="img/model_views.jpg" alt="3D 모델 보기 세 가지"><br><sub>같은 OBJ 모델을 돌려 본 화면. 왼쪽부터 스튜디오 배경, <code>W</code> 와이어프레임 함께 보기, <code>B</code> 투명 배경.</sub></p>
+
+<p align="center"><img src="img/model_stl.jpg" alt="STL 모델" width="460"><br><sub>STL 모델을 투명 배경으로 본 화면.</sub></p>
+
 
 - 실제 3D로 그려서 보여 줍니다. **드래그로 돌려 보고**, 휠로 확대합니다. 창을 옮길 때는 휠 버튼 드래그나 `Alt`+드래그를 씁니다.
 - **더블클릭**하면 처음 시점으로 돌아갑니다. 오른쪽 버튼 → **3D 보기**에서 앞 / 옆 / 위에서 보기를 고릅니다.

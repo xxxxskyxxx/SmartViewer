@@ -2,6 +2,9 @@
 
 [한국어](README.md) · **English**
 
+<p align="center"><img src="docs/img/overview.jpg" alt="Images, 3D models, a 3ds Max file and a transparent PNG open together"><br><sub>A real screen: images, 3D models (OBJ, STL), a 3ds Max file and a transparent PNG opened at once and arranged automatically. No window frames — only the pictures float over the desktop.</sub></p>
+
+
 A frameless, transparent viewer for images, videos, AI/PDF files and 3D files (Windows 10 / 11, x64)
 
 - **Help**: [docs/HELP_en.md](docs/HELP_en.md) — from installing to shortcuts and the FAQ
@@ -9,6 +12,10 @@ A frameless, transparent viewer for images, videos, AI/PDF files and 3D files (W
 - **What changed**: [docs/RELEASE_NOTES_v2.1.1.md](docs/RELEASE_NOTES_v2.1.1.md) and the full history in [docs/CHANGELOG.md](docs/CHANGELOG.md) (both in Korean)
 
 The app has an English interface: right-click an image and pick **English** at the top of the menu. The installer, the Explorer right-click entries it adds, and the bundled PDF manual are in Korean only.
+
+<p align="center"><img src="docs/img/multi_view.jpg" alt="Eight images viewed together"><br><sub>Eight images opened at once. Different sizes and proportions are fitted into rows of equal height with no gaps.</sub></p>
+
+<p align="center"><img src="docs/img/model_views.jpg" alt="Three views of a 3D model"><br><sub>The same OBJ model, rotated. From the left: studio background, <code>W</code> wireframe on top, <code>B</code> transparent background.</sub></p>
 
 ## Installing
 Run `SmartViewer_Setup_2.1.1.exe` → check the list of image formats → **choose whether to make it the default viewer** → install.

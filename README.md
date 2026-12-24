@@ -2,11 +2,18 @@
 
 **한국어** · [English](README_en.md)
 
+<p align="center"><img src="docs/img/overview.jpg" alt="이미지 · 3D 모델 · 3ds Max 파일 · 투명 PNG를 함께 띄운 화면"><br><sub>이미지 · 3D 모델(OBJ · STL) · 3ds Max 파일 · 투명 PNG를 한 번에 열어 자동 정렬한 실제 화면. 창 틀 없이 바탕화면 위에 그림만 떠 있습니다.</sub></p>
+
+
 프레임 없는 투명 이미지 · 동영상 · AI/PDF · 3D 뷰어 (Windows 10 / 11, x64)
 
 - **도움말**: [docs/HELP.md](docs/HELP.md) — 설치부터 단축키, 자주 묻는 질문까지
 - **내려받기**: [Releases](https://github.com/xxxxskyxxx/SmartViewer/releases)에서 `SmartViewer_<버전>.zip`(설치 파일 + 사용설명서 PDF)
 - **이번 버전에서 바뀐 것**: [docs/RELEASE_NOTES_v2.1.1.md](docs/RELEASE_NOTES_v2.1.1.md) · 전체 기록은 [docs/CHANGELOG.md](docs/CHANGELOG.md)
+
+<p align="center"><img src="docs/img/multi_view.jpg" alt="이미지 여덟 장을 모아 본 화면"><br><sub>이미지 여덟 장을 한 번에 연 화면. 크기와 비율이 달라도 줄마다 높이를 맞춰 빈틈없이 놓입니다.</sub></p>
+
+<p align="center"><img src="docs/img/model_views.jpg" alt="3D 모델 보기 세 가지"><br><sub>같은 OBJ 모델을 돌려 본 화면. 왼쪽부터 스튜디오 배경, <code>W</code> 와이어프레임 함께 보기, <code>B</code> 투명 배경.</sub></p>
 
 ## 설치
 `SmartViewer_Setup_2.1.1.exe` 실행 → 이미지 형식 목록 확인 → **기본 뷰어로 쓸지 선택** → 설치.
